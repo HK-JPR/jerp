@@ -6,12 +6,12 @@ own installation (own database, files, containers). One codebase for all. India 
 (INR, grams, GST, HUID). Open choices and their current answers are in `docs/DECISIONS.md`.
 
 ## Stack
-- Backend: PHP 8.4, Laravel 13, MySQL 8.4, Redis, Horizon, Sanctum, spatie/laravel-permission,
-  Pest, Pint, Larastan
-- Frontend: Angular 22 (standalone, zoneless, OnPush, signals, Signal Forms), Angular CDK,
-  AG Grid Community, SCSS design tokens, Vitest, Playwright
+- Backend: PHP 8.3, Laravel 13, MySQL 9.7 (local), database queues and cache, Sanctum,
+  spatie/laravel-permission, Pest, Pint, Larastan
+- Frontend: Angular 19 (standalone, zoneless, OnPush, signals, Reactive Forms), Angular CDK,
+  AG Grid Community, SCSS design tokens, Karma/Jasmine or Vitest, Playwright
 - Excel: Laravel Excel. PDF: Browsershot (headless Chromium). Printing and scale: QZ Tray
-- Run: Docker Compose
+- Run: Native local development (no Docker)
 
 Before adding any package, check that it supports these versions and say why it is needed.
 If a pinned version cannot be used, stop and ask.

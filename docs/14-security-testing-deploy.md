@@ -16,8 +16,8 @@ timeout, optional IP and hour limits, HTTPS only, encrypted sensitive columns, v
 Lint, static analysis, backend tests on MySQL (not SQLite), frontend tests, production build.
 
 ## Deployment (per business)
-Compose services: nginx, php-fpm, mysql, redis, horizon, scheduler; Chromium available to the PDF
-worker. Scripts in `docker/scripts`: provision client, backup, restore, update (backup, migrate,
+Native server/VM services (or optional reverse proxy): web server, PHP-FPM, MySQL, database queue worker (`queue:work`), scheduler (`schedule:run`); Chromium available to the PDF
+worker. Scripts in `docker/scripts` (if added for server automation): provision client, backup, restore, update (backup, migrate,
 health check, roll back). Releases go demo -> pilot -> all clients.
 
 ## Backups and monitoring

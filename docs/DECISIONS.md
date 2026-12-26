@@ -16,3 +16,6 @@ Edit this file before starting. The agent follows these answers.
 ## Added during development
 | Date | Question | Answer |
 |---|---|---|
+| 2026-12-26 | Local runtime without Docker (`P0.02`) | Run natively on Windows without Docker (`php artisan serve`, `php artisan queue:work`, `php artisan schedule:work`, `ng serve` proxy). Remove `P0.02` (Docker Compose) from Phase 0. |
+| 2026-12-26 | Backend versions & queues/cache | Use local PHP 8.3 (with Laravel 13) and local MySQL 9.7 (`mysql-lts`). Use Laravel `database` queues and cache everywhere; drop Redis and Horizon requirements. |
+| 2026-12-26 | Frontend versions & forms | Use local Node.js 22.15 and Angular 19 (`19.2.10`) with **Reactive Forms** (`@angular/forms`) instead of Signal Forms (which requires Angular 21+/22), and Karma/Jasmine or Vitest for unit tests. |
