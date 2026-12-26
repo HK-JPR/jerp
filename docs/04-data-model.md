@@ -1,0 +1,72 @@
+# Data model
+
+All tables: `id`, `created_at`, `updated_at`; business tables also `created_by`, `updated_by`.
+Editable records have `version`. Masters use `is_active` instead of delete. Refine columns when
+building, and update this file.
+
+## Access
+- users(name, email, mobile, password, two_factor_secret, is_active, last_login_at)
+- roles, permissions, model_has_roles, role_has_permissions (spatie)
+- locations(code, name, address, state_code, gstin)
+- departments(code, name, is_general)
+- user_scopes(user_id, location_id, department_id) unique together
+
+## Masters
+- metals(name); purities(metal_id, name, percent)
+- categories(parent_id, name, metal_id, hsn_code, tax_code_id, allowed_loss_percent)
+- items(category_id, name, unit, stock_type: tagged|loose|stone, default_making_chart_id)
+- designs(code, category_id, image, notes); design_bom(design_id, item_id, weight, pcs)
+- stones(name, type, unit: carat|gram|piece, rate)
+- charge_charts(name, party_id?, rules JSON: making type and value, wastage percent, slabs)
+- parties(code, name, mobile, types: customer|supplier|karigar, state_code, gstin, pan_encrypted,
+  address, credit_limit_money, credit_limit_fine)
+- metal_rates(metal_id, purity_id, location_id?, sale_rate, buy_rate, effective_at, user_id)
+- tax_codes(code, rate, effective_from); payment_modes(name, ledger_account_id, is_cash)
+
+## Inventory
+- tags(tag_no unique, item_id, design_id?, purity_id, huid?, gross_wt, stone_wt, net_wt, fine_wt,
+  pcs, size, status, location_id, department_id, holder_party_id?, cost_metal, cost_making,
+  cost_stone, cost_other, image, version)
+  status: in_stock|reserved|on_approval|in_transit|with_karigar|sold|returned_to_supplier|melted
+- tag_stones(tag_id, stone_id, pcs, carat, rate, amount, certificate_no)
+- stock_movements(occurred_at, doc_type, doc_id, tag_id?, item_id, purity_id, from_location_id?,
+  from_department_id?, from_holder_id?, to_location_id?, to_department_id?, to_holder_id?, pcs,
+  gross_wt, net_wt, fine_wt, reversal_of_id?) insert only
+- stock_balances(item_id, purity_id, location_id, department_id, holder_party_id, pcs, gross_wt,
+  net_wt, fine_wt) cache, rebuildable from movements
+
+## Documents
+- documents(doc_type, number, doc_date, party_id?, location_id, department_id,
+  to_location_id?, to_department_id?, status, workflow_version_id, subtotal, discount,
+  taxable, tax_total, round_off, total, rate_snapshot JSON, custom JSON, cancelled_reason, version)
+- document_lines(document_id, tag_id?, item_id, purity_id, pcs, gross_wt, stone_wt, net_wt,
+  fine_wt, rate, wastage_percent, making_type, making_value, making_amount, metal_amount,
+  stone_amount, other_amount, discount, taxable, tax_rate, cgst, sgst, igst, line_total, huid)
+- payments(document_id, payment_mode_id, amount, reference, received_at)
+- document_links(from_document_id, to_document_id, relation)
+
+## Ledgers
+- accounts(code, name, type: asset|liability|income|expense|equity, parent_id, is_system)
+- journal_entries(entry_date, voucher_type, doc_type, doc_id, location_id, department_id,
+  narration, reversal_of_id?) insert only
+- journal_lines(journal_entry_id, account_id, party_id?, debit, credit)
+- metal_ledger(party_id, metal_id, entry_date, fine_in, fine_out, rate_status: fixed|unfixed,
+  doc_type, doc_id, location_id, department_id) insert only
+
+## Manufacturing
+- job_cards(number, order_document_id?, design_id?, karigar_party_id, category_id, status,
+  due_date, location_id, department_id)
+- process_stages(category_id, name, sequence); job_stages(job_card_id, stage_id, status, times)
+- material_issues / material_receipts are documents with job_card_id
+
+## Configuration and control
+- settings(key, location_id?, value JSON, effective_from)
+- workflow_definitions(doc_type, version, definition JSON, status: draft|published)
+- custom_fields(entity, key, label, type, options, is_required, sort)
+- field_settings(form, field, is_visible, is_required, default_value)
+- number_series(doc_type, location_id, fin_year, prefix, next_number, padding)
+- posting_rules(event, line_key, account_id)
+- templates(kind: invoice|tag, doc_type?, location_id?, name, version, definition JSON, is_default)
+- approvals(document_id, rule, requested_by, decided_by, decision, note)
+- audit_logs(user_id, action, entity, entity_id, old JSON, new JSON, ip)
+- import_batches(type, file, status, mapping JSON, errors JSON); idempotency_keys
