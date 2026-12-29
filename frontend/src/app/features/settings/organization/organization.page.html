@@ -1,0 +1,668 @@
+<div class="org-page">
+  <app-ui-page-header
+    [eyebrow]="'org.eyebrow' | t"
+    [title]="'org.title' | t"
+    [subtitle]="'org.subtitle' | t"
+  >
+    <div actions class="org-header-actions">
+      @if (activeTabTyped() === 'company' && company(); as profile) {
+        <app-ui-badge tone="neutral" data-testid="company-version-badge">
+          {{ companyVersionLabel() }}
+        </app-ui-badge>
+      }
+    </div>
+  </app-ui-page-header>
+
+  <app-ui-tabs
+    [tabs]="tabs()"
+    [ariaLabel]="'org.tabsLabel' | t"
+    [(activeTab)]="activeTab"
+  />
+
+  @switch (activeTabTyped()) {
+    @case ('company') {
+      <app-ui-card>
+        <div class="org-card-header">
+          <h2 class="org-card-title">{{ 'org.companyCardTitle' | t }}</h2>
+          <p class="org-card-subtitle">{{ 'org.companyCardSubtitle' | t }}</p>
+        </div>
+        @switch (companyState()) {
+          @case ('loading') {
+            <app-ui-skeleton [rows]="6" [ariaLabel]="'states.loadingLabel' | t" />
+          }
+          @case ('no-permission') {
+            <app-ui-alert tone="danger" [title]="'org.noPermissionTitle' | t" data-testid="company-no-permission">
+              <p class="org-msg">{{ 'org.noPermissionBody' | t }}</p>
+            </app-ui-alert>
+          }
+          @case ('error') {
+            <app-ui-alert tone="danger" [title]="'org.loadErrorTitle' | t" data-testid="company-load-error">
+              <p class="org-msg">{{ companyError() }}</p>
+              <button
+                actions
+                type="button"
+                appUiButton
+                variant="secondary"
+                size="sm"
+                data-testid="company-retry-btn"
+                (click)="loadCompany()"
+              >
+                {{ 'states.retry' | t }}
+              </button>
+            </app-ui-alert>
+          }
+          @default {
+            @if (companyError(); as errorText) {
+              <app-ui-alert tone="danger" data-testid="company-save-error">
+                <p class="org-msg">{{ errorText }}</p>
+                @if (companyConflict()) {
+                  <button
+                    actions
+                    type="button"
+                    appUiButton
+                    variant="secondary"
+                    size="sm"
+                    data-testid="company-reload-btn"
+                    (click)="loadCompany()"
+                  >
+                    {{ 'org.reload' | t }}
+                  </button>
+                }
+              </app-ui-alert>
+            }
+
+            <form class="org-form" [formGroup]="companyForm" (ngSubmit)="saveCompany()">
+              <div class="org-grid">
+                <app-ui-field
+                  fieldId="company-legal-name"
+                  [label]="'org.legalName' | t"
+                  [required]="true"
+                  [error]="fieldError(companyFieldErrors(), 'legal_name') || (companyForm.controls.legal_name.touched && companyForm.controls.legal_name.hasError('required') ? ('org.legalNameRequired' | t) : '')"
+                >
+                  <input
+                    id="company-legal-name"
+                    appUiInput
+                    type="text"
+                    formControlName="legal_name"
+                    data-testid="company-legal-name-input"
+                  />
+                </app-ui-field>
+
+                <app-ui-field
+                  fieldId="company-trade-name"
+                  [label]="'org.tradeName' | t"
+                  [error]="fieldError(companyFieldErrors(), 'trade_name')"
+                >
+                  <input
+                    id="company-trade-name"
+                    appUiInput
+                    type="text"
+                    formControlName="trade_name"
+                    data-testid="company-trade-name-input"
+                  />
+                </app-ui-field>
+
+                <app-ui-field
+                  fieldId="company-second-lang"
+                  [label]="'org.secondLanguageName' | t"
+                  [error]="fieldError(companyFieldErrors(), 'second_language_name')"
+                >
+                  <input
+                    id="company-second-lang"
+                    appUiInput
+                    type="text"
+                    formControlName="second_language_name"
+                    data-testid="company-second-lang-input"
+                  />
+                </app-ui-field>
+
+                <app-ui-field
+                  fieldId="company-state-code"
+                  [label]="'org.stateCode' | t"
+                  [required]="true"
+                  [error]="fieldError(companyFieldErrors(), 'state_code')"
+                >
+                  <select
+                    id="company-state-code"
+                    appUiSelect
+                    formControlName="state_code"
+                    data-testid="company-state-select"
+                  >
+                    @for (state of stateCodes(); track state.code) {
+                      <option [value]="state.code">{{ state.code }} · {{ state.name }}</option>
+                    }
+                  </select>
+                </app-ui-field>
+
+                <app-ui-field
+                  fieldId="company-gstin"
+                  [label]="'org.gstin' | t"
+                  [hint]="'org.gstinHint' | t"
+                  [error]="fieldError(companyFieldErrors(), 'gstin')"
+                >
+                  <input
+                    id="company-gstin"
+                    appUiInput
+                    type="text"
+                    maxlength="15"
+                    formControlName="gstin"
+                    data-testid="company-gstin-input"
+                  />
+                </app-ui-field>
+
+                <app-ui-field
+                  fieldId="company-fin-year"
+                  [label]="'org.finYearStart' | t"
+                  [required]="true"
+                  [error]="fieldError(companyFieldErrors(), 'fin_year_start_month')"
+                >
+                  <select
+                    id="company-fin-year"
+                    appUiSelect
+                    formControlName="fin_year_start_month"
+                    data-testid="company-fin-year-select"
+                  >
+                    @for (month of monthOptions; track month.value) {
+                      <option [value]="month.value">{{ month.labelKey | t }}</option>
+                    }
+                  </select>
+                </app-ui-field>
+              </div>
+
+              <div class="org-pan-box">
+                <div class="org-pan-current">
+                  <span class="org-pan-label">{{ 'org.panCurrent' | t }}</span>
+                  <app-ui-badge
+                    [tone]="company()?.has_pan ? 'accent' : 'neutral'"
+                    data-testid="company-pan-masked"
+                  >
+                    {{ company()?.pan_masked ?? ('org.panNotSet' | t) }}
+                  </app-ui-badge>
+                </div>
+
+                <div class="org-grid">
+                  <app-ui-field
+                    fieldId="company-pan-new"
+                    [label]="'org.panNew' | t"
+                    [hint]="'org.panNewHint' | t"
+                    [error]="fieldError(companyFieldErrors(), 'pan')"
+                  >
+                    <input
+                      id="company-pan-new"
+                      appUiInput
+                      type="text"
+                      maxlength="10"
+                      formControlName="pan"
+                      data-testid="company-pan-input"
+                    />
+                  </app-ui-field>
+
+                  <div class="org-checkbox-slot">
+                    <app-ui-checkbox
+                      [label]="'org.clearPan' | t"
+                      formControlName="clear_pan"
+                      testId="company-clear-pan-checkbox"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="org-grid">
+                <app-ui-field
+                  class="org-col-span-2"
+                  fieldId="company-address"
+                  [label]="'org.address' | t"
+                  [error]="fieldError(companyFieldErrors(), 'address')"
+                >
+                  <textarea
+                    id="company-address"
+                    appUiInput
+                    rows="2"
+                    formControlName="address"
+                    data-testid="company-address-input"
+                  ></textarea>
+                </app-ui-field>
+
+                <app-ui-field
+                  fieldId="company-city"
+                  [label]="'org.city' | t"
+                  [error]="fieldError(companyFieldErrors(), 'city')"
+                >
+                  <input
+                    id="company-city"
+                    appUiInput
+                    type="text"
+                    formControlName="city"
+                    data-testid="company-city-input"
+                  />
+                </app-ui-field>
+
+                <app-ui-field
+                  fieldId="company-pincode"
+                  [label]="'org.pincode' | t"
+                  [error]="fieldError(companyFieldErrors(), 'pincode')"
+                >
+                  <input
+                    id="company-pincode"
+                    appUiInput
+                    type="text"
+                    maxlength="6"
+                    formControlName="pincode"
+                    data-testid="company-pincode-input"
+                  />
+                </app-ui-field>
+
+                <app-ui-field
+                  fieldId="company-phone"
+                  [label]="'org.phone' | t"
+                  [error]="fieldError(companyFieldErrors(), 'phone')"
+                >
+                  <input
+                    id="company-phone"
+                    appUiInput
+                    type="text"
+                    formControlName="phone"
+                    data-testid="company-phone-input"
+                  />
+                </app-ui-field>
+
+                <app-ui-field
+                  fieldId="company-email"
+                  [label]="'org.email' | t"
+                  [error]="fieldError(companyFieldErrors(), 'email')"
+                >
+                  <input
+                    id="company-email"
+                    appUiInput
+                    type="email"
+                    formControlName="email"
+                    data-testid="company-email-input"
+                  />
+                </app-ui-field>
+
+                <app-ui-field
+                  class="org-col-span-2"
+                  fieldId="company-website"
+                  [label]="'org.website' | t"
+                  [error]="fieldError(companyFieldErrors(), 'website')"
+                >
+                  <input
+                    id="company-website"
+                    appUiInput
+                    type="url"
+                    formControlName="website"
+                    data-testid="company-website-input"
+                  />
+                </app-ui-field>
+              </div>
+
+              <div class="org-form-actions">
+                <button
+                  type="submit"
+                  appUiButton
+                  variant="primary"
+                  [disabled]="companySaving()"
+                  data-testid="company-save-btn"
+                >
+                  {{ (companySaving() ? 'org.saving' : 'org.save') | t }}
+                </button>
+              </div>
+            </form>
+          }
+        }
+      </app-ui-card>
+    }
+
+    @case ('locations') {
+      <app-ui-card>
+        <div class="org-card-header">
+          <h2 class="org-card-title">{{ 'org.locationsTitle' | t }}</h2>
+          <p class="org-card-subtitle">{{ 'org.locationsSubtitle' | t }}</p>
+        </div>
+        <div class="org-toolbar">
+          <div class="org-toolbar-filters">
+            <input
+              appUiInput
+              [compact]="true"
+              type="search"
+              [value]="locationSearch()"
+              [placeholder]="'org.searchPlaceholder' | t"
+              data-testid="locations-search-input"
+              (input)="onLocationSearchInput($event)"
+              (keyup.enter)="loadLocations()"
+            />
+            <select
+              appUiSelect
+              [compact]="true"
+              [value]="locationStatusFilter()"
+              data-testid="locations-status-filter"
+              (change)="onLocationStatusChange($event)"
+            >
+              <option value="">{{ 'org.statusAll' | t }}</option>
+              <option value="1">{{ 'org.active' | t }}</option>
+              <option value="0">{{ 'org.inactive' | t }}</option>
+            </select>
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              data-testid="locations-refresh-btn"
+              (click)="loadLocations()"
+            >
+              {{ 'states.retry' | t }}
+            </button>
+          </div>
+          <button
+            type="button"
+            appUiButton
+            variant="primary"
+            size="sm"
+            data-testid="locations-add-btn"
+            (click)="openCreateLocation()"
+          >
+            {{ 'org.addLocation' | t }}
+          </button>
+        </div>
+
+        <app-ui-data-table
+          [rowData]="locations()"
+          [columnDefs]="locationColumns()"
+          [state]="locationsState()"
+          [loadingLabel]="'states.loadingLabel' | t"
+          [emptyTitle]="'org.locationsEmptyTitle' | t"
+          [emptyBody]="'org.locationsEmptyBody' | t"
+          [errorTitle]="'org.loadErrorTitle' | t"
+          [errorBody]="locationsError() ?? ('org.loadErrorBody' | t)"
+          [noPermissionTitle]="'org.noPermissionTitle' | t"
+          [noPermissionBody]="'org.noPermissionBody' | t"
+          [retryLabel]="'states.retry' | t"
+          (retry)="loadLocations()"
+          (rowSelected)="openEditLocation($event)"
+        >
+          <button
+            empty-actions
+            type="button"
+            appUiButton
+            variant="primary"
+            size="sm"
+            (click)="openCreateLocation()"
+          >
+            {{ 'org.addLocation' | t }}
+          </button>
+        </app-ui-data-table>
+      </app-ui-card>
+    }
+
+    @case ('departments') {
+      <app-ui-card>
+        <div class="org-card-header">
+          <h2 class="org-card-title">{{ 'org.departmentsTitle' | t }}</h2>
+          <p class="org-card-subtitle">{{ 'org.departmentsSubtitle' | t }}</p>
+        </div>
+        <div class="org-toolbar">
+          <div class="org-toolbar-filters">
+            <input
+              appUiInput
+              [compact]="true"
+              type="search"
+              [value]="departmentSearch()"
+              [placeholder]="'org.searchPlaceholder' | t"
+              data-testid="departments-search-input"
+              (input)="onDepartmentSearchInput($event)"
+              (keyup.enter)="loadDepartments()"
+            />
+            <select
+              appUiSelect
+              [compact]="true"
+              [value]="departmentStatusFilter()"
+              data-testid="departments-status-filter"
+              (change)="onDepartmentStatusChange($event)"
+            >
+              <option value="">{{ 'org.statusAll' | t }}</option>
+              <option value="1">{{ 'org.active' | t }}</option>
+              <option value="0">{{ 'org.inactive' | t }}</option>
+            </select>
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              data-testid="departments-refresh-btn"
+              (click)="loadDepartments()"
+            >
+              {{ 'states.retry' | t }}
+            </button>
+          </div>
+          <button
+            type="button"
+            appUiButton
+            variant="primary"
+            size="sm"
+            data-testid="departments-add-btn"
+            (click)="openCreateDepartment()"
+          >
+            {{ 'org.addDepartment' | t }}
+          </button>
+        </div>
+
+        <app-ui-data-table
+          [rowData]="departments()"
+          [columnDefs]="departmentColumns"
+          [state]="departmentsState()"
+          [loadingLabel]="'states.loadingLabel' | t"
+          [emptyTitle]="'org.departmentsEmptyTitle' | t"
+          [emptyBody]="'org.departmentsEmptyBody' | t"
+          [errorTitle]="'org.loadErrorTitle' | t"
+          [errorBody]="departmentsError() ?? ('org.loadErrorBody' | t)"
+          [noPermissionTitle]="'org.noPermissionTitle' | t"
+          [noPermissionBody]="'org.noPermissionBody' | t"
+          [retryLabel]="'states.retry' | t"
+          (retry)="loadDepartments()"
+          (rowSelected)="openEditDepartment($event)"
+        >
+          <button
+            empty-actions
+            type="button"
+            appUiButton
+            variant="primary"
+            size="sm"
+            (click)="openCreateDepartment()"
+          >
+            {{ 'org.addDepartment' | t }}
+          </button>
+        </app-ui-data-table>
+      </app-ui-card>
+    }
+  }
+</div>
+
+<app-ui-dialog
+  [open]="locationDialogOpen()"
+  [title]="(editingLocation() ? 'org.editLocation' : 'org.addLocation') | t"
+  (closed)="closeLocationDialog()"
+>
+  @if (locationDialogError(); as locError) {
+    <app-ui-alert tone="danger" data-testid="location-dialog-error">
+      <p class="org-msg">{{ locError }}</p>
+      @if (locationConflict()) {
+        <button
+          actions
+          type="button"
+          appUiButton
+          variant="secondary"
+          size="sm"
+          data-testid="location-reload-btn"
+          (click)="reloadLocationsAfterConflict()"
+        >
+          {{ 'org.reload' | t }}
+        </button>
+      }
+    </app-ui-alert>
+  }
+
+  <form id="location-form" class="org-dialog-form" [formGroup]="locationForm" (ngSubmit)="saveLocation()">
+    <div class="org-grid">
+      <app-ui-field
+        fieldId="loc-code"
+        [label]="'org.locationCode' | t"
+        [hint]="'org.locationCodeHint' | t"
+        [required]="true"
+        [error]="fieldError(locationFieldErrors(), 'code')"
+      >
+        <input id="loc-code" appUiInput type="text" maxlength="20" formControlName="code" data-testid="location-code-input" />
+      </app-ui-field>
+
+      <app-ui-field
+        fieldId="loc-state"
+        [label]="'org.stateCode' | t"
+        [required]="true"
+        [error]="fieldError(locationFieldErrors(), 'state_code')"
+      >
+        <select id="loc-state" appUiSelect formControlName="state_code" data-testid="location-state-select">
+          @for (state of stateCodes(); track state.code) {
+            <option [value]="state.code">{{ state.code }} · {{ state.name }}</option>
+          }
+        </select>
+      </app-ui-field>
+
+      <app-ui-field
+        class="org-col-span-2"
+        fieldId="loc-name"
+        [label]="'org.locationName' | t"
+        [required]="true"
+        [error]="fieldError(locationFieldErrors(), 'name')"
+      >
+        <input id="loc-name" appUiInput type="text" maxlength="120" formControlName="name" data-testid="location-name-input" />
+      </app-ui-field>
+
+      <app-ui-field
+        class="org-col-span-2"
+        fieldId="loc-gstin"
+        [label]="'org.gstin' | t"
+        [hint]="'org.gstinHint' | t"
+        [error]="fieldError(locationFieldErrors(), 'gstin')"
+      >
+        <input id="loc-gstin" appUiInput type="text" maxlength="15" formControlName="gstin" data-testid="location-gstin-input" />
+      </app-ui-field>
+
+      <app-ui-field fieldId="loc-city" [label]="'org.city' | t" [error]="fieldError(locationFieldErrors(), 'city')">
+        <input id="loc-city" appUiInput type="text" formControlName="city" data-testid="location-city-input" />
+      </app-ui-field>
+
+      <app-ui-field fieldId="loc-pincode" [label]="'org.pincode' | t" [error]="fieldError(locationFieldErrors(), 'pincode')">
+        <input id="loc-pincode" appUiInput type="text" maxlength="6" formControlName="pincode" data-testid="location-pincode-input" />
+      </app-ui-field>
+
+      <app-ui-field fieldId="loc-phone" [label]="'org.phone' | t" [error]="fieldError(locationFieldErrors(), 'phone')">
+        <input id="loc-phone" appUiInput type="text" formControlName="phone" data-testid="location-phone-input" />
+      </app-ui-field>
+
+      <app-ui-field fieldId="loc-email" [label]="'org.email' | t" [error]="fieldError(locationFieldErrors(), 'email')">
+        <input id="loc-email" appUiInput type="email" formControlName="email" data-testid="location-email-input" />
+      </app-ui-field>
+
+      <app-ui-field class="org-col-span-2" fieldId="loc-address" [label]="'org.address' | t" [error]="fieldError(locationFieldErrors(), 'address')">
+        <textarea id="loc-address" appUiInput rows="2" formControlName="address" data-testid="location-address-input"></textarea>
+      </app-ui-field>
+    </div>
+
+    <app-ui-switch
+      [label]="'org.locationActiveLabel' | t"
+      [description]="'org.locationActiveDesc' | t"
+      formControlName="is_active"
+      testId="location-active-switch"
+    />
+  </form>
+
+  <ng-container footer>
+    <button type="button" appUiButton variant="ghost" (click)="closeLocationDialog()">
+      {{ 'org.cancel' | t }}
+    </button>
+    <button
+      type="submit"
+      form="location-form"
+      appUiButton
+      variant="primary"
+      [disabled]="locationSaving()"
+      data-testid="location-save-btn"
+    >
+      {{ (locationSaving() ? 'org.saving' : (editingLocation() ? 'org.save' : 'org.create')) | t }}
+    </button>
+  </ng-container>
+</app-ui-dialog>
+
+<app-ui-dialog
+  [open]="departmentDialogOpen()"
+  [title]="(editingDepartment() ? 'org.editDepartment' : 'org.addDepartment') | t"
+  (closed)="closeDepartmentDialog()"
+>
+  @if (departmentDialogError(); as deptError) {
+    <app-ui-alert tone="danger" data-testid="department-dialog-error">
+      <p class="org-msg">{{ deptError }}</p>
+      @if (departmentConflict()) {
+        <button
+          actions
+          type="button"
+          appUiButton
+          variant="secondary"
+          size="sm"
+          data-testid="department-reload-btn"
+          (click)="reloadDepartmentsAfterConflict()"
+        >
+          {{ 'org.reload' | t }}
+        </button>
+      }
+    </app-ui-alert>
+  }
+
+  <form id="department-form" class="org-dialog-form" [formGroup]="departmentForm" (ngSubmit)="saveDepartment()">
+    @if (editingDepartment()?.is_general) {
+      <app-ui-alert tone="accent" data-testid="department-general-alert">
+        <p class="org-msg">{{ 'org.departmentGeneralProtectedHint' | t }}</p>
+      </app-ui-alert>
+    }
+
+    <app-ui-field
+      fieldId="dept-code"
+      [label]="'org.departmentCode' | t"
+      [hint]="'org.locationCodeHint' | t"
+      [required]="true"
+      [error]="fieldError(departmentFieldErrors(), 'code')"
+    >
+      <input id="dept-code" appUiInput type="text" maxlength="20" formControlName="code" data-testid="department-code-input" />
+    </app-ui-field>
+
+    <app-ui-field
+      fieldId="dept-name"
+      [label]="'org.departmentName' | t"
+      [required]="true"
+      [error]="fieldError(departmentFieldErrors(), 'name')"
+    >
+      <input id="dept-name" appUiInput type="text" maxlength="120" formControlName="name" data-testid="department-name-input" />
+    </app-ui-field>
+
+    <app-ui-switch
+      [label]="'org.departmentActiveLabel' | t"
+      [description]="editingDepartment()?.is_general ? ('org.departmentGeneralProtectedHint' | t) : ('org.departmentActiveDesc' | t)"
+      formControlName="is_active"
+      testId="department-active-switch"
+    />
+  </form>
+
+  <ng-container footer>
+    <button type="button" appUiButton variant="ghost" (click)="closeDepartmentDialog()">
+      {{ 'org.cancel' | t }}
+    </button>
+    <button
+      type="submit"
+      form="department-form"
+      appUiButton
+      variant="primary"
+      [disabled]="departmentSaving()"
+      data-testid="department-save-btn"
+    >
+      {{ (departmentSaving() ? 'org.saving' : (editingDepartment() ? 'org.save' : 'org.create')) | t }}
+    </button>
+  </ng-container>
+</app-ui-dialog>

@@ -8,8 +8,12 @@ building, and update this file.
 - users(name, email, mobile, password, two_factor_secret, two_factor_recovery_codes,
   two_factor_confirmed_at, is_active, last_login_at, password_changed_at)
 - roles, permissions, model_has_roles, role_has_permissions (spatie)
-- locations(code, name, address, state_code, gstin)
-- departments(code, name, is_general)
+- companies(legal_name, trade_name?, second_language_name?, gstin?, pan_encrypted?, state_code,
+  address?, city?, pincode?, phone?, email?, website?, fin_year_start_month, version,
+  created_by?, updated_by?)
+- locations(code unique, name, address?, city?, pincode?, state_code, gstin?, phone?, email?,
+  is_active, version, created_by?, updated_by?)
+- departments(code unique, name, is_general, is_active, version, created_by?, updated_by?)
 - user_scopes(user_id, location_id, department_id) unique together
 
 ## Masters

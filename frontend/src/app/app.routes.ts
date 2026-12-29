@@ -38,6 +38,19 @@ export const routes: Routes = [
           import('./features/ui-kit/ui-kit.page').then((m) => m.UiKitPage),
       },
       {
+        path: 'settings',
+        pathMatch: 'full',
+        redirectTo: 'settings/organization',
+      },
+      {
+        path: 'settings/organization',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/settings/organization/organization.page').then(
+            (m) => m.OrganizationPage,
+          ),
+      },
+      {
         path: 'modules/:moduleId',
         loadComponent: () =>
           import('./features/modules/module-preview.page').then((m) => m.ModulePreviewPage),

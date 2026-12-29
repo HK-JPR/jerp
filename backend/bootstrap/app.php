@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Core\Auth\Exceptions\AuthFlowException;
+use App\Modules\Core\Organization\Exceptions\OrganizationException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -13,7 +14,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Exceptions\UnauthorizedException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -51,6 +54,42 @@ return Application::configure(basePath: dirname(__DIR__))
                 'code' => $exception->errorCode,
                 'errors' => $exception->errors === [] ? new stdClass() : $exception->errors,
             ], $exception->statusCode);
+        });
+
+        $exceptions->render(static function (OrganizationException $exception, Request $request) use ($isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'code' => $exception->errorCode,
+                'errors' => $exception->errors === [] ? new stdClass() : $exception->errors,
+            ], $exception->statusCode);
+        });
+
+        $exceptions->render(static function (UnauthorizedException $exception, Request $request) use ($isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => $exception->getMessage() !== '' ? $exception->getMessage() : 'This action is unauthorized.',
+                'code' => 'FORBIDDEN',
+                'errors' => new stdClass(),
+            ], Response::HTTP_FORBIDDEN);
+        });
+
+        $exceptions->render(static function (AccessDeniedHttpException $exception, Request $request) use ($isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => $exception->getMessage() !== '' ? $exception->getMessage() : 'This action is unauthorized.',
+                'code' => 'FORBIDDEN',
+                'errors' => new stdClass(),
+            ], Response::HTTP_FORBIDDEN);
         });
 
         $exceptions->render(static function (ValidationException $exception, Request $request) use ($isApiRequest): ?JsonResponse {
