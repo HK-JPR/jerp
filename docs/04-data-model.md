@@ -5,7 +5,8 @@ Editable records have `version`. Masters use `is_active` instead of delete. Refi
 building, and update this file.
 
 ## Access
-- users(name, email, mobile, password, two_factor_secret, is_active, last_login_at)
+- users(name, email, mobile, password, two_factor_secret, two_factor_recovery_codes,
+  two_factor_confirmed_at, is_active, last_login_at, password_changed_at)
 - roles, permissions, model_has_roles, role_has_permissions (spatie)
 - locations(code, name, address, state_code, gstin)
 - departments(code, name, is_general)

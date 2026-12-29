@@ -1,0 +1,464 @@
+<app-ui-page-header
+  [eyebrow]="'billing.eyebrow' | t"
+  [title]="'billing.title' | t"
+  [subtitle]="'billing.subtitle' | t"
+>
+  <div actions class="billing-header-actions">
+    <div class="billing-state-select">
+      <label class="sr-only" for="billing-view-state">{{ 'states.modeLabel' | t }}</label>
+      <select
+        id="billing-view-state"
+        appUiSelect
+        [compact]="true"
+        [value]="viewState()"
+        data-testid="billing-state-select"
+        (change)="onViewStateChange($event)"
+      >
+        <option value="ready">{{ 'states.modeReady' | t }}</option>
+        <option value="loading">{{ 'states.modeLoading' | t }}</option>
+        <option value="error">{{ 'states.modeError' | t }}</option>
+        <option value="no-permission">{{ 'states.modeNoPermission' | t }}</option>
+      </select>
+    </div>
+
+    <button
+      type="button"
+      appUiButton
+      variant="secondary"
+      size="sm"
+      data-testid="billing-toggle-rate-btn"
+      (click)="toggleRatesConfigured()"
+    >
+      {{ (billingBlockedByRate() ? 'billing.restoreRate' : 'billing.toggleMissingRate') | t }}
+    </button>
+
+    <button
+      type="button"
+      appUiButton
+      variant="secondary"
+      size="sm"
+      data-testid="billing-new-btn"
+      (click)="newBill()"
+    >
+      {{ 'billing.newBill' | t }}
+    </button>
+  </div>
+</app-ui-page-header>
+
+@switch (effectiveState()) {
+  @case ('loading') {
+    <app-ui-skeleton [rows]="8" [ariaLabel]="'states.loadingLabel' | t" />
+  }
+  @case ('no-permission') {
+    <app-ui-alert tone="danger" [title]="'states.noPermissionTitle' | t" data-testid="billing-no-permission">
+      {{ 'states.noPermissionBody' | t }}
+    </app-ui-alert>
+  }
+  @case ('error') {
+    <app-ui-alert tone="danger" [title]="'billing.errorTitle' | t" data-testid="billing-error-alert">
+      {{ 'billing.errorBody' | t }}
+      <button actions type="button" appUiButton variant="secondary" size="sm" (click)="retryLoad()">
+        {{ 'states.retry' | t }}
+      </button>
+    </app-ui-alert>
+  }
+  @default {
+    @if (billingBlockedByRate()) {
+      <div class="billing-rate-banner">
+        <app-ui-alert tone="danger" [title]="'billing.rateMissingTitle' | t" data-testid="billing-rate-missing-alert">
+          {{ 'billing.rateMissingBody' | t }}
+          <button actions type="button" appUiButton variant="secondary" size="sm" (click)="toggleRatesConfigured()">
+            {{ 'billing.restoreRate' | t }}
+          </button>
+        </app-ui-alert>
+      </div>
+    }
+
+    <div class="billing-layout">
+      <div class="billing-main">
+        <app-ui-card padding="sm">
+          <div class="customer-strip">
+            <div class="customer-strip__info">
+              <p class="customer-strip__label">{{ 'billing.customerLabel' | t }}</p>
+              <div class="customer-strip__value-row">
+                <strong data-testid="billing-customer-name">{{ activeCustomer().name }}</strong>
+                <span class="customer-strip__meta">{{ activeCustomer().phone }}</span>
+                <app-ui-badge tone="accent" data-testid="billing-tax-mode">
+                  {{ (activeCustomer().taxMode === 'intra' ? 'billing.taxModeIntra' : 'billing.taxModeInter') | t }}
+                </app-ui-badge>
+              </div>
+            </div>
+
+            <div class="customer-strip__actions">
+              <div class="bill-meta-chip">
+                <span class="bill-meta-chip__label">{{ 'billing.dateLabel' | t }}</span>
+                <span class="tabular-nums">2026-12-26</span>
+              </div>
+              <div class="bill-meta-chip">
+                <span class="bill-meta-chip__label">{{ 'billing.salespersonLabel' | t }}</span>
+                <span>{{ sessionStore.activeRole().userName }}</span>
+              </div>
+              <button
+                type="button"
+                appUiButton
+                variant="secondary"
+                size="sm"
+                data-testid="billing-change-customer-btn"
+                (click)="openCustomerModal()"
+              >
+                {{ 'billing.changeCustomer' | t }}
+              </button>
+            </div>
+          </div>
+        </app-ui-card>
+
+        <app-ui-card padding="sm">
+          <app-ui-tag-scan-input
+            [label]="'billing.scanLabel' | t"
+            [placeholder]="'billing.scanPlaceholder' | t"
+            [submitLabel]="'billing.scanButton' | t"
+            [disabled]="billingBlockedByRate()"
+            (scanned)="scanTag($event)"
+          />
+
+          <div class="sample-scans">
+            <span class="sample-scans__label">{{ 'billing.quickSamples' | t }}</span>
+            @for (tag of sampleTags; track tag.tagCode) {
+              <button
+                type="button"
+                appUiButton
+                variant="ghost"
+                size="sm"
+                [disabled]="billingBlockedByRate()"
+                [attr.data-testid]="'quick-scan-' + tag.tagCode"
+                (click)="scanTag(tag.tagCode)"
+              >
+                {{ tag.tagCode }}
+              </button>
+            }
+            <button
+              type="button"
+              appUiButton
+              variant="ghost"
+              size="sm"
+              [disabled]="billingBlockedByRate()"
+              data-testid="quick-scan-unknown"
+              (click)="scanTag('TAG-9999')"
+            >
+              TAG-9999
+            </button>
+          </div>
+
+          @if (scanError(); as err) {
+            <div class="scan-error">
+              <app-ui-alert tone="danger" data-testid="billing-scan-error">{{ err }}</app-ui-alert>
+            </div>
+          }
+        </app-ui-card>
+
+        <app-ui-card padding="sm">
+          <div class="items-head">
+            <h2 class="section-heading">{{ 'billing.itemsTitle' | t }}</h2>
+            <app-ui-badge tone="neutral" class="tabular-nums">{{ preview().lines.length }}</app-ui-badge>
+          </div>
+
+          @if (preview().lines.length === 0) {
+            <app-ui-empty-state
+              [title]="'billing.itemsEmptyTitle' | t"
+              [description]="'billing.itemsEmptyBody' | t"
+              data-testid="billing-empty-state"
+            />
+          } @else {
+            <div class="table-scroll">
+              <table class="ui-flat-table billing-table" data-testid="billing-items-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'billing.colTag' | t }}</th>
+                    <th>{{ 'billing.colDescription' | t }}</th>
+                    <th class="is-num">{{ 'billing.colNet' | t }}</th>
+                    <th class="is-num">{{ 'billing.colMaking' | t }}</th>
+                    <th class="is-num">{{ 'billing.colTaxable' | t }}</th>
+                    <th class="is-num">{{ 'billing.colTax' | t }}</th>
+                    <th class="is-num">{{ 'billing.colTotal' | t }}</th>
+                    <th>{{ 'billing.colAction' | t }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of preview().lines; track line.tagCode) {
+                    <tr [attr.data-testid]="'billing-row-' + line.tagCode">
+                      <td class="tabular-nums col-nowrap">
+                        <strong>{{ line.tagCode }}</strong>
+                        <div>
+                          <small class="item-purity">{{ 'billing.colHuid' | t }}: {{ line.huid }}</small>
+                        </div>
+                      </td>
+                      <td>
+                        <div>{{ line.itemName }}</div>
+                        <small class="item-purity tabular-nums">
+                          {{ line.purityLabel }} · {{ line.grossWeight }}g/{{ line.netWeight }}g
+                        </small>
+                      </td>
+                      <td class="is-num">{{ line.netWeight }}</td>
+                      <td class="is-num">{{ line.makingAmount }}</td>
+                      <td class="is-num">{{ line.taxableAmount }}</td>
+                      <td class="is-num">
+                        {{ preview().taxMode === 'intra' ? line.intraTaxTotal : line.interTaxTotal }}
+                      </td>
+                      <td class="is-num"><strong>{{ line.lineTotal }}</strong></td>
+                      <td>
+                        <button
+                          type="button"
+                          appUiButton
+                          variant="ghost"
+                          size="sm"
+                          [attr.data-testid]="'remove-line-' + line.tagCode"
+                          (click)="removeLine(line.tagCode)"
+                        >
+                          {{ 'billing.removeItem' | t }}
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </app-ui-card>
+
+        <div class="shortcut-strip" [attr.aria-label]="'billing.shortcutsHint' | t">
+          <app-ui-badge tone="neutral">{{ 'billing.shortcutF2' | t }}</app-ui-badge>
+          <app-ui-badge tone="neutral">{{ 'billing.shortcutF4' | t }}</app-ui-badge>
+          <app-ui-badge tone="neutral">{{ 'billing.shortcutF6' | t }}</app-ui-badge>
+          <app-ui-badge tone="neutral">{{ 'billing.shortcutF8' | t }}</app-ui-badge>
+          <app-ui-badge tone="neutral">{{ 'billing.shortcutF9' | t }}</app-ui-badge>
+          <app-ui-badge tone="neutral">{{ 'billing.shortcutEsc' | t }}</app-ui-badge>
+        </div>
+      </div>
+
+      <aside class="billing-summary">
+        <app-ui-card padding="md">
+          <div class="summary-head">
+            <h2 class="section-heading">{{ 'billing.totalsTitle' | t }}</h2>
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              data-testid="billing-old-gold-btn"
+              (click)="openOldGoldModal()"
+            >
+              {{ 'billing.oldGoldButton' | t }}
+            </button>
+          </div>
+
+          <dl class="totals-list">
+            <div class="totals-row">
+              <dt>{{ 'billing.metalAmount' | t }}</dt>
+              <dd class="tabular-nums">{{ 'shell.currencySymbol' | t }}{{ preview().metalAmount }}</dd>
+            </div>
+            <div class="totals-row">
+              <dt>{{ 'billing.makingCharges' | t }}</dt>
+              <dd class="tabular-nums">{{ 'shell.currencySymbol' | t }}{{ preview().makingAmount }}</dd>
+            </div>
+            <div class="totals-row">
+              <dt>{{ 'billing.stoneAmount' | t }}</dt>
+              <dd class="tabular-nums">{{ 'shell.currencySymbol' | t }}{{ preview().stoneAmount }}</dd>
+            </div>
+            <div class="totals-row">
+              <dt>{{ 'billing.taxableValue' | t }}</dt>
+              <dd class="tabular-nums">{{ 'shell.currencySymbol' | t }}{{ preview().taxableAmount }}</dd>
+            </div>
+
+            @if (preview().taxMode === 'intra') {
+              <div class="totals-row">
+                <dt>{{ 'billing.cgstLabel' | t }}</dt>
+                <dd class="tabular-nums" data-testid="billing-cgst">{{ 'shell.currencySymbol' | t }}{{ preview().cgstAmount }}</dd>
+              </div>
+              <div class="totals-row">
+                <dt>{{ 'billing.sgstLabel' | t }}</dt>
+                <dd class="tabular-nums" data-testid="billing-sgst">{{ 'shell.currencySymbol' | t }}{{ preview().sgstAmount }}</dd>
+              </div>
+            } @else {
+              <div class="totals-row">
+                <dt>{{ 'billing.igstLabel' | t }}</dt>
+                <dd class="tabular-nums" data-testid="billing-igst">{{ 'shell.currencySymbol' | t }}{{ preview().igstAmount }}</dd>
+              </div>
+            }
+
+            <div class="totals-row">
+              <dt>{{ 'billing.roundOffLabel' | t }}</dt>
+              <dd class="tabular-nums">{{ preview().roundOffAmount }}</dd>
+            </div>
+
+            <div class="totals-row totals-row--strong">
+              <dt>{{ 'billing.invoiceTotal' | t }}</dt>
+              <dd class="tabular-nums" data-testid="billing-invoice-total">
+                {{ 'shell.currencySymbol' | t }}{{ preview().invoiceTotal }}
+              </dd>
+            </div>
+
+            @if (preview().oldGoldApplied) {
+              <div class="totals-row totals-row--accent">
+                <dt>{{ 'billing.oldGoldLabel' | t }}</dt>
+                <dd class="tabular-nums" data-testid="billing-old-gold-deduction">
+                  -{{ 'shell.currencySymbol' | t }}{{ preview().oldGoldAmount }}
+                </dd>
+              </div>
+            }
+
+            <div class="totals-row totals-row--payable">
+              <dt>{{ 'billing.netPayable' | t }}</dt>
+              <dd class="tabular-nums" data-testid="billing-net-payable">
+                {{ 'shell.currencySymbol' | t }}{{ preview().netPayable }}
+              </dd>
+            </div>
+          </dl>
+
+          @if (preview().abovePanThreshold) {
+            <div class="compliance-notice">
+              <app-ui-alert tone="accent" data-testid="billing-pan-notice">
+                {{ 'billing.panRequiredNotice' | t }}
+              </app-ui-alert>
+            </div>
+          }
+
+          <form class="payment-section" [formGroup]="paymentForm" (ngSubmit)="saveBill()">
+            <h3 class="payment-heading">{{ 'billing.paymentTitle' | t }}</h3>
+
+            <app-ui-field [label]="'billing.paymentPresetLabel' | t" forId="payment-preset">
+              <select
+                id="payment-preset"
+                appUiSelect
+                [compact]="true"
+                formControlName="preset"
+                data-testid="billing-payment-preset"
+                (change)="onPresetChange($event)"
+              >
+                <option value="full_upi">{{ 'billing.presetFullUpi' | t }}</option>
+                <option value="split_cash_upi">{{ 'billing.presetSplitCashUpi' | t }}</option>
+                <option value="cash_compliance_demo">{{ 'billing.presetCashCompliance' | t }}</option>
+              </select>
+            </app-ui-field>
+
+            <div class="payment-grid">
+              <app-ui-field [label]="'billing.paymentModeLabel' | t" forId="payment-mode">
+                <select id="payment-mode" appUiSelect [compact]="true" formControlName="mode">
+                  <option value="upi">{{ 'billing.modeUpi' | t }}</option>
+                  <option value="card">{{ 'billing.modeCard' | t }}</option>
+                  <option value="cash">{{ 'billing.modeCash' | t }}</option>
+                  <option value="bank">{{ 'billing.modeBank' | t }}</option>
+                </select>
+              </app-ui-field>
+
+              <app-ui-field [label]="'billing.paymentAmountLabel' | t" forId="payment-amount">
+                <input
+                  #paymentAmountInput
+                  id="payment-amount"
+                  appUiInput
+                  [compact]="true"
+                  type="text"
+                  class="tabular-nums"
+                  [value]="preview().paidAmount"
+                  readonly
+                  data-testid="billing-payment-amount"
+                />
+              </app-ui-field>
+            </div>
+
+            <app-ui-field [label]="'billing.paymentRefLabel' | t" forId="payment-ref">
+              <input
+                id="payment-ref"
+                appUiInput
+                [compact]="true"
+                type="text"
+                formControlName="reference"
+                [placeholder]="'billing.paymentRefPlaceholder' | t"
+              />
+            </app-ui-field>
+
+            @if (preview().cashLimitExceeded) {
+              <app-ui-alert tone="danger" data-testid="billing-cash-limit-alert">
+                {{ 'billing.cashLimitWarning' | t }}
+              </app-ui-alert>
+            }
+
+            <div class="payment-footer">
+              <div class="totals-row">
+                <span class="balance-label">{{ 'billing.balanceLabel' | t }}</span>
+                <strong class="tabular-nums">{{ 'shell.currencySymbol' | t }}{{ preview().balanceDue }}</strong>
+              </div>
+
+              <button
+                type="submit"
+                appUiButton
+                variant="primary"
+                [disabled]="billingBlockedByRate() || preview().cashLimitExceeded"
+                data-testid="billing-save-btn"
+              >
+                {{ 'billing.saveBill' | t }}
+              </button>
+            </div>
+          </form>
+        </app-ui-card>
+      </aside>
+    </div>
+
+    <app-ui-dialog
+      [open]="customerModalOpen()"
+      [title]="'billing.customerModalTitle' | t"
+      (closed)="closeCustomerModal()"
+    >
+      <div class="customer-list">
+        @for (cust of customers; track cust.id) {
+          <button
+            type="button"
+            appUiButton
+            [variant]="cust.id === activeCustomer().id ? 'primary' : 'secondary'"
+            class="customer-choice"
+            [attr.data-testid]="'select-customer-' + cust.id"
+            (click)="selectCustomer(cust.id)"
+          >
+            <span>{{ cust.name }} ({{ cust.stateName }})</span>
+            <small>{{ cust.taxMode === 'intra' ? 'CGST+SGST' : 'IGST' }}</small>
+          </button>
+        }
+      </div>
+    </app-ui-dialog>
+
+    <app-ui-dialog
+      [open]="oldGoldModalOpen()"
+      [title]="'billing.oldGoldTitle' | t"
+      (closed)="closeOldGoldModal()"
+    >
+      <p class="old-gold-copy">{{ 'billing.oldGoldDesc' | t }}</p>
+      <app-ui-card padding="sm" [flat]="true">
+        <p class="old-gold-formula tabular-nums">{{ 'billing.oldGoldDetails' | t }}</p>
+      </app-ui-card>
+
+      <div footer class="old-gold-footer">
+        @if (oldGoldApplied()) {
+          <button
+            type="button"
+            appUiButton
+            variant="danger"
+            size="sm"
+            data-testid="old-gold-remove-btn"
+            (click)="removeOldGold()"
+          >
+            {{ 'billing.oldGoldRemove' | t }}
+          </button>
+        }
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="sm"
+          data-testid="old-gold-apply-btn"
+          (click)="applyOldGold()"
+        >
+          {{ 'billing.oldGoldApply' | t }}
+        </button>
+      </div>
+    </app-ui-dialog>
+  }
+}

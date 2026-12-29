@@ -1,0 +1,264 @@
+<app-ui-page-header
+  [eyebrow]="'stock.eyebrow' | t"
+  [title]="'stock.title' | t"
+  [subtitle]="'stock.subtitle' | t"
+>
+  <div actions class="stock-header-actions">
+    <div class="state-switcher">
+      <label class="sr-only" for="stock-view-state">{{ 'states.modeLabel' | t }}</label>
+      <select
+        id="stock-view-state"
+        appUiSelect
+        [compact]="true"
+        [value]="viewState()"
+        data-testid="stock-state-select"
+        (change)="onStateSelect($event)"
+      >
+        <option value="ready">{{ 'states.modeReady' | t }}</option>
+        <option value="loading">{{ 'states.modeLoading' | t }}</option>
+        <option value="empty">{{ 'states.modeEmpty' | t }}</option>
+        <option value="error">{{ 'states.modeError' | t }}</option>
+        <option value="no-permission">{{ 'states.modeNoPermission' | t }}</option>
+      </select>
+    </div>
+
+    <button
+      type="button"
+      appUiButton
+      variant="secondary"
+      size="sm"
+      data-testid="stock-columns-btn"
+      (click)="openColumnChooser()"
+    >
+      {{ 'stock.columnsButton' | t }}
+    </button>
+
+    <button
+      type="button"
+      appUiButton
+      variant="secondary"
+      size="sm"
+      data-testid="stock-export-excel"
+      (click)="exportExcel()"
+    >
+      {{ 'stock.exportExcel' | t }}
+    </button>
+
+    <button
+      type="button"
+      appUiButton
+      variant="secondary"
+      size="sm"
+      data-testid="stock-export-pdf"
+      (click)="exportPdf()"
+    >
+      {{ 'stock.exportPdf' | t }}
+    </button>
+  </div>
+</app-ui-page-header>
+
+<app-ui-card padding="sm">
+  <form class="filter-bar" [formGroup]="filterForm">
+    <app-ui-field [label]="'stock.searchLabel' | t" forId="stock-search">
+      <input
+        id="stock-search"
+        appUiInput
+        [compact]="true"
+        type="search"
+        formControlName="search"
+        [placeholder]="'stock.searchPlaceholder' | t"
+        data-testid="stock-search-input"
+      />
+    </app-ui-field>
+
+    <app-ui-field [label]="'stock.categoryLabel' | t" forId="stock-category">
+      <select
+        id="stock-category"
+        appUiSelect
+        [compact]="true"
+        formControlName="category"
+        data-testid="stock-category-select"
+      >
+        <option value="all">{{ 'stock.allOption' | t }}</option>
+        @for (category of categories; track category) {
+          <option [value]="category">{{ category }}</option>
+        }
+      </select>
+    </app-ui-field>
+
+    <app-ui-field [label]="'stock.purityLabel' | t" forId="stock-purity">
+      <select
+        id="stock-purity"
+        appUiSelect
+        [compact]="true"
+        formControlName="purity"
+        data-testid="stock-purity-select"
+      >
+        <option value="all">{{ 'stock.allOption' | t }}</option>
+        @for (purity of purities; track purity) {
+          <option [value]="purity">{{ purity }}</option>
+        }
+      </select>
+    </app-ui-field>
+
+    <app-ui-field [label]="'stock.statusLabel' | t" forId="stock-status">
+      <select
+        id="stock-status"
+        appUiSelect
+        [compact]="true"
+        formControlName="status"
+        data-testid="stock-status-select"
+      >
+        <option value="all">{{ 'stock.allOption' | t }}</option>
+        @for (st of statuses; track st.value) {
+          <option [value]="st.value">{{ st.labelKey | t }}</option>
+        }
+      </select>
+    </app-ui-field>
+
+    <div class="filter-bar__reset">
+      <button
+        type="button"
+        appUiButton
+        variant="ghost"
+        size="sm"
+        data-testid="stock-clear-filters"
+        (click)="clearFilters()"
+      >
+        {{ 'stock.clearFilters' | t }}
+      </button>
+    </div>
+  </form>
+
+  <div class="stock-meta">
+    <span class="stock-meta__count tabular-nums" data-testid="stock-count">{{ showingText() }}</span>
+
+    @if (!sessionStore.canViewCost()) {
+      <app-ui-badge tone="neutral" data-testid="stock-cost-hidden-badge">
+        {{ 'stock.costHiddenHint' | t }}
+      </app-ui-badge>
+    }
+  </div>
+</app-ui-card>
+
+<div class="stock-table-wrap">
+  <app-ui-data-table
+    [rowData]="filteredTags()"
+    [columnDefs]="columnDefs()"
+    [state]="effectiveTableState()"
+    [loadingLabel]="'states.loadingLabel' | t"
+    [emptyTitle]="'stock.emptyTitle' | t"
+    [emptyBody]="'stock.emptyBody' | t"
+    [errorTitle]="'stock.errorTitle' | t"
+    [errorBody]="'stock.errorBody' | t"
+    [retryLabel]="'states.retry' | t"
+    [noPermissionTitle]="'states.noPermissionTitle' | t"
+    [noPermissionBody]="'states.noPermissionBody' | t"
+    (rowSelected)="onRowSelected($event)"
+    (retry)="retryLoad()"
+  >
+    <button
+      empty-actions
+      type="button"
+      appUiButton
+      variant="secondary"
+      size="sm"
+      (click)="clearFilters()"
+    >
+      {{ 'stock.clearFilters' | t }}
+    </button>
+  </app-ui-data-table>
+</div>
+
+@if (selectedTag(); as tag) {
+  <div class="detail-wrap">
+    <app-ui-card padding="md" [flat]="true" data-testid="stock-detail-card">
+      <div class="detail-head">
+        <div>
+          <p class="detail-code tabular-nums">{{ tag.tagCode }}</p>
+          <h2 class="detail-title">{{ tag.itemName }}</h2>
+        </div>
+        <div class="detail-actions">
+          <app-ui-badge [tone]="statusTone(tag.status)">
+            {{ statusLabelKey(tag.status) | t }}
+          </app-ui-badge>
+          @if (tag.status === 'in_stock') {
+            <button
+              type="button"
+              appUiButton
+              variant="primary"
+              size="sm"
+              (click)="sendToBilling(tag.tagCode)"
+            >
+              {{ 'stock.billTag' | t }}
+            </button>
+          }
+          <button
+            type="button"
+            appUiButton
+            variant="ghost"
+            size="sm"
+            (click)="closeSelectedTag()"
+          >
+            {{ 'stock.closeDetail' | t }}
+          </button>
+        </div>
+      </div>
+
+      <dl class="detail-grid">
+        <div>
+          <dt>{{ 'stock.colPurity' | t }}</dt>
+          <dd class="tabular-nums">{{ tag.purityLabel }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'stock.colGross' | t }}</dt>
+          <dd class="tabular-nums">{{ tag.grossWeight }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'stock.colNet' | t }}</dt>
+          <dd class="tabular-nums">{{ tag.netWeight }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'stock.colFine' | t }}</dt>
+          <dd class="tabular-nums">{{ tag.fineWeight }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'stock.colHuid' | t }}</dt>
+          <dd class="tabular-nums">{{ tag.huid }}</dd>
+        </div>
+        <div *appCan="'cost.view'">
+          <dt>{{ 'stock.colCost' | t }}</dt>
+          <dd class="tabular-nums" data-testid="stock-detail-cost">{{ tag.costValue }}</dd>
+        </div>
+      </dl>
+    </app-ui-card>
+  </div>
+}
+
+<app-ui-dialog
+  [open]="columnChooserOpen()"
+  [title]="'stock.columnChooserTitle' | t"
+  (closed)="closeColumnChooser()"
+>
+  <div class="column-list">
+    @for (col of optionalColumnOptions; track col.key) {
+      <app-ui-checkbox
+        [label]="col.labelKey | t"
+        [checked]="visibleOptionalColumns()[col.key]"
+        [testId]="'col-toggle-' + col.key"
+        (checkedChange)="toggleColumn(col.key, $event)"
+      />
+    }
+  </div>
+
+  <button
+    footer
+    type="button"
+    appUiButton
+    variant="primary"
+    size="sm"
+    (click)="closeColumnChooser()"
+  >
+    {{ 'stock.done' | t }}
+  </button>
+</app-ui-dialog>

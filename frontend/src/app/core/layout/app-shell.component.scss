@@ -1,0 +1,222 @@
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: var(--space-2);
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: var(--space-2);
+}
+
+.erp-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  background: var(--bg);
+}
+
+.erp-shell.is-compact {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.erp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: var(--backdrop);
+}
+
+.erp-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  z-index: 40;
+  overflow-y: auto;
+}
+
+.erp-sidebar.is-drawer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: var(--sidebar-width);
+  max-width: 85vw;
+}
+
+.erp-sidebar__brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.erp-sidebar__title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.erp-sidebar__subtitle {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.erp-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1 1 auto;
+}
+
+.erp-nav__link {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.erp-nav__link:hover {
+  background: var(--surface-elevated);
+}
+
+.erp-nav__link.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: var(--shadow-pressed);
+}
+
+.erp-sidebar__footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.erp-user-meta__name {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.erp-user-meta__email {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+.erp-workspace {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.erp-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: var(--topbar-height);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.erp-topbar__left,
+.erp-topbar__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.erp-scope-wrap {
+  min-width: 185px;
+}
+
+.erp-role-wrap {
+  min-width: 170px;
+}
+
+.erp-rates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.erp-rate-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
+.erp-rate-chip__code {
+  color: var(--accent);
+}
+
+.erp-quick-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.erp-quick-search input {
+  width: 175px;
+}
+
+.erp-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+@media (max-width: 1023px) {
+  .erp-topbar {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .erp-main {
+    padding: var(--space-4);
+  }
+
+  .erp-quick-search input {
+    width: 170px;
+  }
+}

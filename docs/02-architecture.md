@@ -1,7 +1,7 @@
 # Architecture
 
 ## Shape
-Browser (Angular) -> Nginx -> Laravel API -> MySQL, Redis, file storage.
+Browser (Angular) -> Laravel API -> MySQL, file storage (dev uses Angular dev proxy; reverse proxy optional in production).
 Shop computer -> QZ Tray -> tag printer, receipt printer, weighing scale.
 A modular monolith. No microservices. One installation per business; no tenant_id columns.
 

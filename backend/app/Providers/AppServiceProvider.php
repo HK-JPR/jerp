@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        //
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        Password::defaults(function (): Password {
+            $rule = Password::min((int) config('security.password.min_length', 10));
+
+            if ((bool) config('security.password.require_mixed_case', true)) {
+                $rule = $rule->mixedCase();
+            }
+
+            if ((bool) config('security.password.require_numbers', true)) {
+                $rule = $rule->numbers();
+            }
+
+            if ((bool) config('security.password.require_symbols', true)) {
+                $rule = $rule->symbols();
+            }
+
+            if ((bool) config('security.password.check_uncompromised', false)) {
+                $rule = $rule->uncompromised();
+            }
+
+            return $rule;
+        });
+
+        RateLimiter::for('login', static function (Request $request): Limit {
+            $maxAttempts = (int) config('security.auth.login_rate_limit_per_minute', 5);
+            $email = Str::transliterate(Str::lower($request->string('email')->toString()));
+
+            return Limit::perMinute($maxAttempts)->by($email.'|'.$request->ip());
+        });
+
+        RateLimiter::for('two-factor', static function (Request $request): Limit {
+            $maxAttempts = (int) config('security.auth.two_factor_rate_limit_per_minute', 5);
+            $challengeUserId = $request->hasSession()
+                ? (string) $request->session()->get('auth.two_factor.user_id', 'guest')
+                : 'guest';
+
+            return Limit::perMinute($maxAttempts)->by($challengeUserId.'|'.$request->ip());
+        });
+    }
+}

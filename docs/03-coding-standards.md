@@ -12,14 +12,14 @@
 - Tests in Pest: unit tests for calculations, feature tests for every endpoint.
 
 ## Angular
-- Standalone components, zoneless, OnPush, signals. New forms use Signal Forms.
+- Standalone components, zoneless, OnPush, signals. New forms use Reactive Forms.
 - No `any`. Typed API models in each feature's `data` folder.
 - No global state library; use injectable signal stores.
 - Lazy-load every feature. Guard routes by permission; hide actions with `*appCan`.
 - Components do not call HttpClient directly; data services do.
 - Never calculate money or weight in the browser.
 - Use only design tokens and shared UI components; no hard-coded colours.
-- Vitest for units, Playwright for main flows.
+- Karma/Jasmine (or Vitest) for units, Playwright for main flows.
 
 ## General
 - Names in English, matching docs/01-product.md words.
