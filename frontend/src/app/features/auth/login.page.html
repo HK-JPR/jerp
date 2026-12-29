@@ -1,0 +1,247 @@
+<main class="login-shell">
+  <div class="login-wrap">
+    <app-ui-card padding="lg">
+      <p class="login-eyebrow">{{ 'login.eyebrow' | t }}</p>
+      <h1 class="login-title">{{ 'login.title' | t }}</h1>
+      <p class="login-subtitle">{{ 'login.subtitle' | t }}</p>
+
+      @if (noticeBanner() === 'timeout') {
+        <div class="login-alert">
+          <app-ui-alert tone="danger" data-testid="login-timeout-alert">
+            {{ 'login.timeoutBanner' | t }}
+          </app-ui-alert>
+        </div>
+      } @else if (noticeBanner() === 'unauthenticated') {
+        <div class="login-alert">
+          <app-ui-alert tone="accent" data-testid="login-notice-alert">
+            {{ 'login.unauthenticatedBanner' | t }}
+          </app-ui-alert>
+        </div>
+      }
+
+      @if (authErrorMessage(); as errorText) {
+        <div class="login-alert">
+          <app-ui-alert tone="danger" data-testid="login-error-alert">
+            {{ errorText }}
+          </app-ui-alert>
+        </div>
+      }
+
+      @if (authStore.user()) {
+        <div class="signed-in-panel" data-testid="login-active-session">
+          <app-ui-alert tone="success" [title]="alreadySignedInTitle()">
+            {{ alreadySignedInBody() }}
+          </app-ui-alert>
+          <div class="signed-in-actions">
+            <a appUiButton variant="primary" routerLink="/" data-testid="login-continue-btn">
+              {{ 'login.continueToApp' | t }}
+            </a>
+            <a
+              appUiButton
+              variant="secondary"
+              routerLink="/account/security"
+              data-testid="login-security-link"
+            >
+              {{ 'login.manageSecurity' | t }}
+            </a>
+            <button
+              type="button"
+              appUiButton
+              variant="ghost"
+              data-testid="login-signout-btn"
+              (click)="signOutExisting()"
+            >
+              {{ 'login.signOut' | t }}
+            </button>
+          </div>
+        </div>
+      } @else if (step() === 'credentials') {
+        <form class="login-form" [formGroup]="loginForm" (ngSubmit)="submitCredentials()" novalidate>
+          <app-ui-field
+            [label]="'login.emailLabel' | t"
+            forId="login-email"
+            [required]="true"
+            [error]="emailError()"
+          >
+            <input
+              id="login-email"
+              appUiInput
+              type="email"
+              formControlName="email"
+              [placeholder]="'login.emailPlaceholder' | t"
+              [attr.aria-invalid]="emailError() !== ''"
+              autocomplete="username"
+              data-testid="login-email"
+            />
+          </app-ui-field>
+
+          <app-ui-field
+            [label]="'login.passwordLabel' | t"
+            forId="login-password"
+            [required]="true"
+            [error]="passwordError()"
+          >
+            <div class="password-row">
+              <input
+                id="login-password"
+                appUiInput
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                [placeholder]="'login.passwordPlaceholder' | t"
+                [attr.aria-invalid]="passwordError() !== ''"
+                autocomplete="current-password"
+                data-testid="login-password"
+              />
+              <button
+                type="button"
+                appUiButton
+                variant="secondary"
+                size="sm"
+                data-testid="toggle-password-btn"
+                (click)="togglePasswordVisibility()"
+              >
+                {{ (showPassword() ? 'login.hidePassword' : 'login.showPassword') | t }}
+              </button>
+            </div>
+          </app-ui-field>
+
+          <div class="login-options">
+            <app-ui-checkbox
+              [label]="'login.rememberLabel' | t"
+              [checked]="loginForm.controls.remember.value"
+              testId="login-remember-checkbox"
+              (checkedChange)="onRememberChange($event)"
+            />
+          </div>
+
+          <button
+            type="submit"
+            appUiButton
+            variant="primary"
+            [disabled]="submitting()"
+            data-testid="login-submit-btn"
+          >
+            {{ (submitting() ? 'login.submitting' : 'login.submit') | t }}
+          </button>
+        </form>
+      } @else {
+        <div class="login-form">
+          <div class="totp-intro">
+            <h2 class="totp-title">{{ 'login.totpTitle' | t }}</h2>
+            <p class="totp-subtitle">
+              {{ (useRecoveryCode() ? 'login.recoverySubtitle' : 'login.totpSubtitle') | t }}
+            </p>
+          </div>
+
+          @if (useRecoveryCode()) {
+            <form
+              class="login-form"
+              [formGroup]="recoveryForm"
+              (ngSubmit)="submitTwoFactor()"
+              novalidate
+            >
+              <app-ui-field
+                [label]="'login.recoveryLabel' | t"
+                forId="login-recovery"
+                [required]="true"
+                [error]="recoveryError()"
+              >
+                <input
+                  id="login-recovery"
+                  appUiInput
+                  type="text"
+                  formControlName="recovery_code"
+                  [placeholder]="'login.recoveryPlaceholder' | t"
+                  [attr.aria-invalid]="recoveryError() !== ''"
+                  autocomplete="one-time-code"
+                  data-testid="login-recovery-input"
+                />
+              </app-ui-field>
+
+              <div class="totp-actions">
+                <button
+                  type="button"
+                  appUiButton
+                  variant="secondary"
+                  (click)="backToCredentials()"
+                >
+                  {{ 'login.backToLogin' | t }}
+                </button>
+                <button
+                  type="submit"
+                  appUiButton
+                  variant="primary"
+                  [disabled]="submitting()"
+                  data-testid="login-totp-submit"
+                >
+                  {{ (submitting() ? 'login.verifying2fa' : 'login.verify2fa') | t }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <form class="login-form" [formGroup]="totpForm" (ngSubmit)="submitTwoFactor()" novalidate>
+              <app-ui-field
+                [label]="'login.totpLabel' | t"
+                forId="login-totp"
+                [required]="true"
+                [error]="totpError()"
+              >
+                <input
+                  id="login-totp"
+                  appUiInput
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  formControlName="code"
+                  [placeholder]="'login.totpPlaceholder' | t"
+                  [attr.aria-invalid]="totpError() !== ''"
+                  autocomplete="one-time-code"
+                  data-testid="login-totp-input"
+                />
+              </app-ui-field>
+
+              <div class="totp-actions">
+                <button
+                  type="button"
+                  appUiButton
+                  variant="secondary"
+                  (click)="backToCredentials()"
+                >
+                  {{ 'login.backToLogin' | t }}
+                </button>
+                <button
+                  type="submit"
+                  appUiButton
+                  variant="primary"
+                  [disabled]="submitting()"
+                  data-testid="login-totp-submit"
+                >
+                  {{ (submitting() ? 'login.verifying2fa' : 'login.verify2fa') | t }}
+                </button>
+              </div>
+            </form>
+          }
+
+          <button
+            type="button"
+            appUiButton
+            variant="ghost"
+            size="sm"
+            data-testid="login-toggle-recovery-btn"
+            (click)="toggleRecoveryMode()"
+          >
+            {{ (useRecoveryCode() ? 'login.useTotpCode' : 'login.useRecoveryCode') | t }}
+          </button>
+        </div>
+      }
+
+      <p class="login-note">{{ 'login.sessionNote' | t }}</p>
+
+      <div class="login-footer">
+        <a appUiButton variant="ghost" size="sm" routerLink="/" data-testid="login-back-link">
+          {{ 'login.backToWorkspace' | t }}
+        </a>
+      </div>
+    </app-ui-card>
+  </div>
+</main>

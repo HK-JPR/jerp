@@ -1,0 +1,134 @@
+<app-ui-page-header
+  [eyebrow]="'home.eyebrow' | t"
+  [title]="'home.title' | t"
+  [subtitle]="'home.subtitle' | t"
+>
+  <a actions appUiButton variant="primary" routerLink="/sales/billing" data-testid="home-open-billing">
+    {{ 'home.openBilling' | t }}
+  </a>
+  <a actions appUiButton variant="secondary" routerLink="/stock/tags" data-testid="home-open-stock">
+    {{ 'home.openStock' | t }}
+  </a>
+</app-ui-page-header>
+
+<div class="home-kpis">
+  <app-ui-card padding="sm">
+    <p class="kpi-label">{{ 'home.kpiTodayBills' | t }}</p>
+    <p class="kpi-value tabular-nums">{{ 'home.kpiTodayBillsVal' | t }}</p>
+  </app-ui-card>
+  <app-ui-card padding="sm">
+    <p class="kpi-label">{{ 'home.kpiTaggedStock' | t }}</p>
+    <p class="kpi-value tabular-nums">{{ 'home.kpiTaggedStockVal' | t }}</p>
+  </app-ui-card>
+  <app-ui-card padding="sm">
+    <p class="kpi-label">{{ 'home.kpiGrossWeight' | t }}</p>
+    <p class="kpi-value tabular-nums">{{ 'home.kpiGrossWeightVal' | t }}</p>
+  </app-ui-card>
+</div>
+
+<div class="home-grid">
+  <app-ui-card padding="md">
+    <p class="card-eyebrow">{{ 'home.prototypeEyebrow' | t }}</p>
+    <h2 class="card-title">{{ 'home.launchpadTitle' | t }}</h2>
+    <p class="card-subtitle">{{ 'home.launchpadSubtitle' | t }}</p>
+
+    <div class="launchpad-list">
+      <a class="launchpad-item" routerLink="/sales/billing">
+        <div>
+          <p class="launchpad-item__title">{{ 'home.openBilling' | t }}</p>
+          <p class="launchpad-item__desc">{{ 'home.openBillingDesc' | t }}</p>
+        </div>
+        <span class="launchpad-item__arrow" aria-hidden="true">→</span>
+      </a>
+
+      <a class="launchpad-item" routerLink="/stock/tags">
+        <div>
+          <p class="launchpad-item__title">{{ 'home.openStock' | t }}</p>
+          <p class="launchpad-item__desc">{{ 'home.openStockDesc' | t }}</p>
+        </div>
+        <span class="launchpad-item__arrow" aria-hidden="true">→</span>
+      </a>
+
+      <a class="launchpad-item" routerLink="/login">
+        <div>
+          <p class="launchpad-item__title">{{ 'home.openLogin' | t }}</p>
+          <p class="launchpad-item__desc">{{ 'home.openLoginDesc' | t }}</p>
+        </div>
+        <span class="launchpad-item__arrow" aria-hidden="true">→</span>
+      </a>
+
+      <a class="launchpad-item" routerLink="/ui-kit" data-testid="home-open-uikit">
+        <div>
+          <p class="launchpad-item__title">{{ 'home.openUiKit' | t }}</p>
+          <p class="launchpad-item__desc">{{ 'home.openUiKitDesc' | t }}</p>
+        </div>
+        <span class="launchpad-item__arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+  </app-ui-card>
+
+  <app-ui-card padding="md" aria-labelledby="health-card-title">
+    <h2 id="health-card-title" class="card-title">{{ 'home.healthCardTitle' | t }}</h2>
+    <p class="card-subtitle">{{ 'home.healthCardSubtitle' | t }}</p>
+
+    <div class="status-list" [attr.aria-busy]="loading()">
+      <div class="status-row">
+        <span class="status-label">{{ 'home.statusLabel' | t }}</span>
+        <app-ui-badge tone="success" data-testid="runtime-status">{{ statusKey() | t }}</app-ui-badge>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">{{ 'home.apiStatusLabel' | t }}</span>
+        <app-ui-badge [tone]="apiBadgeTone()" data-testid="api-status">
+          {{ apiStatusKey() | t }}
+        </app-ui-badge>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">{{ 'home.databaseLabel' | t }}</span>
+        <app-ui-badge [tone]="databaseBadgeTone()" data-testid="db-status">
+          {{ databaseStatusKey() | t }}
+        </app-ui-badge>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">{{ 'home.csrfLabel' | t }}</span>
+        <app-ui-badge [tone]="csrfBadgeTone()" data-testid="csrf-status">
+          {{ csrfStatusKey() | t }}
+        </app-ui-badge>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">{{ 'home.timestampLabel' | t }}</span>
+        <span class="status-value tabular-nums" data-testid="health-timestamp">
+          @if (checkedTimestamp(); as ts) {
+            {{ ts }}
+          } @else {
+            {{ 'home.timestampEmpty' | t }}
+          }
+        </span>
+      </div>
+    </div>
+
+    @if (!loading() && unreachable()) {
+      <div class="error-wrap">
+        <app-ui-alert tone="danger" data-testid="api-error-banner">
+          {{ 'home.errorHint' | t }}
+        </app-ui-alert>
+      </div>
+    }
+
+    <div class="actions">
+      <button
+        type="button"
+        appUiButton
+        variant="secondary"
+        data-testid="recheck-health-btn"
+        [disabled]="loading()"
+        (click)="recheck()"
+      >
+        {{ 'home.recheck' | t }}
+      </button>
+    </div>
+  </app-ui-card>
+</div>

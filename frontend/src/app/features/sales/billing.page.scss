@@ -1,0 +1,254 @@
+.billing-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.billing-state-select {
+  min-width: 150px;
+}
+
+.billing-rate-banner {
+  margin-bottom: var(--space-4);
+}
+
+.billing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.billing-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.billing-summary {
+  position: sticky;
+  top: calc(var(--topbar-height) + var(--space-4));
+}
+
+.customer-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.customer-strip__label {
+  margin: 0 0 2px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.customer-strip__value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.customer-strip__meta {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.customer-strip__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.bill-meta-chip {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.75rem;
+}
+
+.bill-meta-chip__label {
+  color: var(--text-muted);
+}
+
+.sample-scans {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sample-scans__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.scan-error {
+  margin-top: var(--space-3);
+}
+
+.items-head,
+.summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.section-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.billing-table th,
+.billing-table td {
+  padding: var(--space-2);
+  font-size: 0.8125rem;
+}
+
+.col-nowrap {
+  white-space: nowrap;
+}
+
+.item-purity {
+  color: var(--text-muted);
+}
+
+.shortcut-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.totals-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.totals-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 0.875rem;
+}
+
+.totals-row dt {
+  color: var(--text-muted);
+}
+
+.totals-row dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.totals-row--strong {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.9375rem;
+}
+
+.totals-row--accent dd {
+  color: var(--success);
+}
+
+.totals-row--payable {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.totals-row--payable dt,
+.totals-row--payable dd {
+  color: var(--accent);
+}
+
+.compliance-notice {
+  margin-top: var(--space-3);
+}
+
+.payment-section {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.payment-heading {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.payment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.payment-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.balance-label {
+  color: var(--text-muted);
+}
+
+.customer-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.customer-choice {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.old-gold-copy,
+.old-gold-formula {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.old-gold-footer {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (max-width: 1099px) {
+  .billing-layout {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+}
+
+@media (max-width: 900px) {
+  .billing-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .billing-summary {
+    position: static;
+  }
+}

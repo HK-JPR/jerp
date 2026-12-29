@@ -1,0 +1,312 @@
+<app-ui-page-header
+  [eyebrow]="'security.eyebrow' | t"
+  [title]="'security.title' | t"
+  [subtitle]="'security.subtitle' | t"
+>
+  <button
+    actions
+    type="button"
+    appUiButton
+    variant="secondary"
+    size="sm"
+    data-testid="security-signout-btn"
+    (click)="signOut()"
+  >
+    {{ 'nav.signOut' | t }}
+  </button>
+</app-ui-page-header>
+
+<div class="security-grid">
+  @if (authStore.user(); as user) {
+    <app-ui-card data-testid="security-session-card">
+      <h2 class="security-card-title">{{ 'security.sessionTitle' | t }}</h2>
+      <div class="session-summary">
+        <div class="session-user">
+          <p class="session-user__name" data-testid="security-user-name">{{ user.name }}</p>
+          <p class="session-user__email" data-testid="security-user-email">{{ user.email }}</p>
+        </div>
+        <app-ui-badge
+          [tone]="user.two_factor_enabled ? 'success' : 'neutral'"
+          data-testid="security-2fa-badge"
+        >
+          {{ (user.two_factor_enabled ? 'shell.twoFactorBadgeOn' : 'shell.twoFactorBadgeOff') | t }}
+        </app-ui-badge>
+      </div>
+
+      <dl class="session-meta">
+        <div class="session-meta__item">
+          <dt>{{ 'security.idleLimitLabel' | t }}</dt>
+          <dd class="tabular-nums">{{ idleLimitText() }}</dd>
+        </div>
+        <div class="session-meta__item">
+          <dt>{{ 'security.lastLoginLabel' | t }}</dt>
+          <dd class="tabular-nums">{{ user.last_login_at ?? ('security.neverRecorded' | t) }}</dd>
+        </div>
+        <div class="session-meta__item">
+          <dt>{{ 'security.passwordChangedLabel' | t }}</dt>
+          <dd class="tabular-nums">{{ user.password_changed_at ?? ('security.neverRecorded' | t) }}</dd>
+        </div>
+      </dl>
+    </app-ui-card>
+
+    <div class="security-columns">
+      <app-ui-card>
+        <h2 class="security-card-title">{{ 'security.passwordCardTitle' | t }}</h2>
+        <p class="security-card-subtitle">{{ 'security.passwordCardSubtitle' | t }}</p>
+        @if (passwordErrorBanner(); as pwError) {
+          <div class="security-alert">
+            <app-ui-alert tone="danger" data-testid="security-password-error">
+              {{ pwError }}
+            </app-ui-alert>
+          </div>
+        }
+
+        <form class="security-form" [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" novalidate>
+          <app-ui-field
+            [label]="'security.currentPasswordLabel' | t"
+            forId="sec-current-pw"
+            [required]="true"
+            [error]="currentPasswordError()"
+          >
+            <input
+              id="sec-current-pw"
+              appUiInput
+              type="password"
+              formControlName="current_password"
+              autocomplete="current-password"
+              data-testid="security-current-password"
+            />
+          </app-ui-field>
+
+          <app-ui-field
+            [label]="'security.newPasswordLabel' | t"
+            forId="sec-new-pw"
+            [required]="true"
+            [error]="newPasswordError()"
+          >
+            <input
+              id="sec-new-pw"
+              appUiInput
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+              data-testid="security-new-password"
+            />
+          </app-ui-field>
+
+          <ul class="rule-list" [attr.aria-label]="'security.passwordCardTitle' | t" data-testid="security-password-rules">
+            @for (rule of passwordRules(); track rule.id) {
+              <li class="rule-item" [class.is-met]="rule.met">
+                <span aria-hidden="true">{{ rule.met ? '✓' : '○' }}</span>
+                <span>{{ rule.labelKey | t }}</span>
+              </li>
+            }
+          </ul>
+
+          <app-ui-field
+            [label]="'security.confirmPasswordLabel' | t"
+            forId="sec-confirm-pw"
+            [required]="true"
+            [error]="confirmPasswordError()"
+          >
+            <input
+              id="sec-confirm-pw"
+              appUiInput
+              type="password"
+              formControlName="password_confirmation"
+              autocomplete="new-password"
+              data-testid="security-confirm-password"
+            />
+          </app-ui-field>
+
+          <div class="security-actions">
+            <button
+              type="submit"
+              appUiButton
+              variant="primary"
+              [disabled]="passwordSaving()"
+              data-testid="security-update-password-btn"
+            >
+              {{ (passwordSaving() ? 'security.updatingPassword' : 'security.updatePasswordSubmit') | t }}
+            </button>
+          </div>
+        </form>
+      </app-ui-card>
+
+      <app-ui-card>
+        <h2 class="security-card-title">{{ 'security.twoFactorCardTitle' | t }}</h2>
+        <p class="security-card-subtitle">{{ 'security.twoFactorCardSubtitle' | t }}</p>
+        @if (user.two_factor_enabled) {
+          <div class="security-alert">
+            <app-ui-alert tone="success" data-testid="security-2fa-enabled-alert">
+              {{ 'security.twoFactorEnabledMsg' | t }}
+            </app-ui-alert>
+          </div>
+
+          @if (disableError(); as disError) {
+            <div class="security-alert">
+              <app-ui-alert tone="danger" data-testid="security-disable-error">
+                {{ disError }}
+              </app-ui-alert>
+            </div>
+          }
+
+          <form class="security-form" [formGroup]="disableForm" (ngSubmit)="disableTwoFactor()" novalidate>
+            <app-ui-field
+              [label]="'security.disablePasswordLabel' | t"
+              forId="sec-disable-pw"
+              [required]="true"
+              [error]="disablePasswordError()"
+            >
+              <input
+                id="sec-disable-pw"
+                appUiInput
+                type="password"
+                formControlName="current_password"
+                autocomplete="current-password"
+                data-testid="security-disable-password"
+              />
+            </app-ui-field>
+
+            <div class="security-actions">
+              <button
+                type="submit"
+                appUiButton
+                variant="danger"
+                [disabled]="disablingTwoFactor()"
+                data-testid="security-disable-2fa-btn"
+              >
+                {{ (disablingTwoFactor() ? 'security.disablingTwoFactor' : 'security.disableTwoFactorBtn') | t }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div class="security-alert">
+            <app-ui-alert tone="neutral" data-testid="security-2fa-disabled-alert">
+              {{ 'security.twoFactorDisabledMsg' | t }}
+            </app-ui-alert>
+          </div>
+
+          <div class="security-actions">
+            <button
+              type="button"
+              appUiButton
+              variant="primary"
+              data-testid="security-enable-2fa-btn"
+              (click)="openTwoFactorSetup()"
+            >
+              {{ 'security.enableTwoFactorBtn' | t }}
+            </button>
+          </div>
+        }
+      </app-ui-card>
+    </div>
+  }
+</div>
+
+<app-ui-dialog
+  [open]="twoFactorDialogOpen()"
+  [title]="'security.setupModalTitle' | t"
+  (closed)="closeTwoFactorSetup()"
+>
+  @if (setupError(); as modalError) {
+    <app-ui-alert tone="danger" data-testid="security-setup-error">
+      {{ modalError }}
+    </app-ui-alert>
+  }
+
+  @if (setupData(); as setup) {
+    <div class="setup-bundle" data-testid="security-setup-bundle">
+      <div class="setup-field">
+        <p class="setup-label">{{ 'security.secretKeyLabel' | t }}</p>
+        <code class="setup-code" data-testid="security-2fa-secret">{{ setup.secret }}</code>
+      </div>
+
+      <div class="setup-field">
+        <p class="setup-label">{{ 'security.otpauthLabel' | t }}</p>
+        <code class="setup-uri" data-testid="security-2fa-uri">{{ setup.otpauth_url }}</code>
+      </div>
+
+      <div class="setup-field">
+        <p class="setup-label">{{ 'security.recoveryCodesTitle' | t }}</p>
+        <p class="setup-hint">{{ 'security.recoveryCodesHint' | t }}</p>
+        <ul class="recovery-grid" data-testid="security-recovery-codes">
+          @for (code of setup.recovery_codes; track code) {
+            <li class="recovery-code tabular-nums">{{ code }}</li>
+          }
+        </ul>
+      </div>
+
+      <form class="security-form" [formGroup]="confirmCodeForm" (ngSubmit)="confirmTwoFactor()" novalidate>
+        <app-ui-field
+          [label]="'security.confirmCodeLabel' | t"
+          forId="sec-confirm-code"
+          [required]="true"
+          [error]="confirmCodeError()"
+        >
+          <input
+            id="sec-confirm-code"
+            appUiInput
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            formControlName="code"
+            [placeholder]="'login.totpPlaceholder' | t"
+            autocomplete="one-time-code"
+            data-testid="security-confirm-2fa-input"
+          />
+        </app-ui-field>
+
+        <div class="setup-modal-actions">
+          <button type="button" appUiButton variant="secondary" (click)="closeTwoFactorSetup()">
+            {{ 'ui.cancel' | t }}
+          </button>
+          <button
+            type="submit"
+            appUiButton
+            variant="primary"
+            [disabled]="setupConfirming()"
+            data-testid="security-confirm-2fa-btn"
+          >
+            {{ (setupConfirming() ? 'security.confirmingCode' : 'security.confirmCodeSubmit') | t }}
+          </button>
+        </div>
+      </form>
+    </div>
+  } @else {
+    <p class="setup-hint">{{ 'security.setupModalStep1' | t }}</p>
+
+    <form class="security-form" [formGroup]="setupPasswordForm" (ngSubmit)="generateTwoFactorSecret()" novalidate>
+      <app-ui-field
+        [label]="'security.setupPasswordLabel' | t"
+        forId="sec-setup-pw"
+        [required]="true"
+        [error]="setupPasswordError()"
+      >
+        <input
+          id="sec-setup-pw"
+          appUiInput
+          type="password"
+          formControlName="current_password"
+          autocomplete="current-password"
+          data-testid="security-setup-password"
+        />
+      </app-ui-field>
+
+      <div class="setup-modal-actions">
+        <button type="button" appUiButton variant="secondary" (click)="closeTwoFactorSetup()">
+          {{ 'ui.cancel' | t }}
+        </button>
+        <button
+          type="submit"
+          appUiButton
+          variant="primary"
+          [disabled]="setupGenerating()"
+          data-testid="security-generate-secret-btn"
+        >
+          {{ (setupGenerating() ? 'security.generatingSecret' : 'security.generateSecretBtn') | t }}
+        </button>
+      </div>
+    </form>
+  }
+</app-ui-dialog>

@@ -1,0 +1,217 @@
+<app-ui-page-header
+  [eyebrow]="'uiKit.eyebrow' | t"
+  [title]="'uiKit.title' | t"
+  [subtitle]="'uiKit.subtitle' | t"
+>
+  <button
+    actions
+    type="button"
+    appUiButton
+    variant="secondary"
+    size="sm"
+    data-testid="uikit-toast-btn"
+    (click)="showSampleToast()"
+  >
+    {{ 'uiKit.triggerToast' | t }}
+  </button>
+</app-ui-page-header>
+
+<div class="uikit-tabs-wrap">
+  <app-ui-tabs
+    [tabs]="tabs"
+    [ariaLabel]="'uiKit.tabsLabel' | t"
+    [(activeTab)]="activeTab"
+  />
+</div>
+
+@switch (activeTab()) {
+  @case ('inputs') {
+    <div class="uikit-grid">
+      <app-ui-card padding="md">
+        <h2 class="uikit-heading">{{ 'uiKit.formTitle' | t }}</h2>
+        <p class="uikit-sub">{{ 'uiKit.formSubtitle' | t }}</p>
+
+        <form class="uikit-form" [formGroup]="demoForm">
+          <div class="uikit-form__row">
+            <app-ui-field [label]="'uiKit.customerLabel' | t" forId="uikit-party" [required]="true">
+              <app-ui-autocomplete
+                inputId="uikit-party"
+                [options]="partyOptions"
+                [placeholder]="'uiKit.customerPlaceholder' | t"
+                formControlName="partyId"
+                testId="uikit-autocomplete"
+              />
+            </app-ui-field>
+
+            <app-ui-field [label]="'uiKit.purityLabel' | t" forId="uikit-purity" [required]="true">
+              <select id="uikit-purity" appUiSelect formControlName="purity" data-testid="uikit-purity">
+                <option value="99.900">24K (99.900)</option>
+                <option value="91.600">22K (91.600)</option>
+                <option value="75.000">18K (75.000)</option>
+              </select>
+            </app-ui-field>
+          </div>
+
+          <div class="uikit-form__row">
+            <app-ui-field [label]="'uiKit.billDateLabel' | t" forId="uikit-date" [required]="true">
+              <app-ui-date-input inputId="uikit-date" formControlName="billDate" testId="uikit-date" />
+            </app-ui-field>
+
+            <app-ui-field [label]="'uiKit.makingRateLabel' | t" forId="uikit-money" [required]="true">
+              <app-ui-money-input inputId="uikit-money" formControlName="makingAmount" testId="uikit-money" />
+            </app-ui-field>
+          </div>
+
+          <div class="uikit-form__row">
+            <app-ui-field [label]="'uiKit.grossWeightLabel' | t" forId="uikit-weight-g" [required]="true">
+              <app-ui-weight-input inputId="uikit-weight-g" unit="g" formControlName="grossWeight" testId="uikit-weight-g" />
+            </app-ui-field>
+
+            <app-ui-field [label]="'uiKit.stoneCaratsLabel' | t" forId="uikit-weight-ct">
+              <app-ui-weight-input inputId="uikit-weight-ct" unit="ct" formControlName="stoneCarats" testId="uikit-weight-ct" />
+            </app-ui-field>
+          </div>
+
+          <app-ui-field [label]="'uiKit.tagScanLabel' | t" forId="uikit-tag-scan">
+            <app-ui-tag-scan-input
+              inputId="uikit-tag-scan"
+              [label]="'uiKit.tagScanLabel' | t"
+              [placeholder]="'uiKit.tagScanPlaceholder' | t"
+              [submitLabel]="'uiKit.tagScanSubmit' | t"
+              (scanned)="onTagScanned($event)"
+            />
+          </app-ui-field>
+
+          <div class="uikit-toggles">
+            <app-ui-checkbox
+              [label]="'uiKit.hallmarkCheck' | t"
+              formControlName="hallmarkRequired"
+              testId="uikit-checkbox"
+            />
+            <app-ui-switch
+              [label]="'uiKit.roundOffSwitch' | t"
+              formControlName="applyRoundOff"
+              testId="uikit-switch"
+            />
+          </div>
+
+          <div class="uikit-actions">
+            <button type="button" appUiButton variant="secondary" size="sm" (click)="resetDemoForm()">
+              {{ 'uiKit.resetForm' | t }}
+            </button>
+          </div>
+        </form>
+      </app-ui-card>
+
+      <app-ui-card padding="md" [flat]="true">
+        <h2 class="uikit-heading">{{ 'uiKit.payloadTitle' | t }}</h2>
+        <pre class="uikit-json tabular-nums" data-testid="uikit-form-payload">{{ formSnapshot() | json }}</pre>
+      </app-ui-card>
+    </div>
+  }
+  @case ('feedback') {
+    <div class="uikit-grid">
+      <app-ui-card padding="md">
+        <h2 class="uikit-heading">{{ 'uiKit.buttonsTitle' | t }}</h2>
+        <div class="uikit-row">
+          <button type="button" appUiButton variant="primary">{{ 'uiKit.btnPrimary' | t }}</button>
+          <button type="button" appUiButton variant="secondary">{{ 'uiKit.btnSecondary' | t }}</button>
+          <button type="button" appUiButton variant="danger">{{ 'uiKit.btnDanger' | t }}</button>
+          <button type="button" appUiButton variant="ghost">{{ 'uiKit.btnGhost' | t }}</button>
+          <button type="button" appUiButton variant="secondary" size="sm">{{ 'uiKit.btnSmall' | t }}</button>
+          <button type="button" appUiButton variant="primary" [disabled]="true">{{ 'uiKit.btnDisabled' | t }}</button>
+        </div>
+
+        <div class="uikit-row uikit-badges">
+          <app-ui-badge tone="neutral">{{ 'uiKit.badgeNeutral' | t }}</app-ui-badge>
+          <app-ui-badge tone="accent">{{ 'uiKit.badgeAccent' | t }}</app-ui-badge>
+          <app-ui-badge tone="success">{{ 'uiKit.badgeSuccess' | t }}</app-ui-badge>
+          <app-ui-badge tone="danger">{{ 'uiKit.badgeDanger' | t }}</app-ui-badge>
+        </div>
+
+        <h2 class="uikit-heading uikit-mt">{{ 'uiKit.overlaysTitle' | t }}</h2>
+        <div class="uikit-stack">
+          <app-ui-alert tone="accent">{{ 'uiKit.alertInfo' | t }}</app-ui-alert>
+          <app-ui-alert tone="success">{{ 'uiKit.alertSuccess' | t }}</app-ui-alert>
+          <app-ui-alert tone="danger">{{ 'uiKit.alertDanger' | t }}</app-ui-alert>
+        </div>
+
+        <div class="uikit-row uikit-mt">
+          <button type="button" appUiButton variant="secondary" data-testid="uikit-dialog-btn" (click)="dialogOpen.set(true)">
+            {{ 'uiKit.triggerDialog' | t }}
+          </button>
+          <button type="button" appUiButton variant="danger" data-testid="uikit-confirm-btn" (click)="openSampleConfirm()">
+            {{ 'uiKit.triggerConfirm' | t }}
+          </button>
+          <button type="button" appUiButton variant="primary" (click)="showSampleToast()">
+            {{ 'uiKit.triggerToast' | t }}
+          </button>
+        </div>
+
+        @if (lastConfirmResult(); as outcome) {
+          <p class="uikit-sub uikit-mt" data-testid="uikit-confirm-result">
+            {{ 'uiKit.confirmLastResult' | t: { result: outcome } }}
+          </p>
+        }
+      </app-ui-card>
+
+      <app-ui-card padding="md">
+        <h2 class="uikit-heading">{{ 'uiKit.skeletonEmptyTitle' | t }}</h2>
+        <div class="uikit-stack">
+          <app-ui-skeleton [rows]="4" [ariaLabel]="'states.loadingLabel' | t" />
+          <app-ui-empty-state
+            [title]="'uiKit.emptyDemoTitle' | t"
+            [description]="'uiKit.emptyDemoBody' | t"
+          />
+        </div>
+      </app-ui-card>
+    </div>
+  }
+  @case ('table') {
+    <app-ui-card padding="md">
+      <div class="uikit-table-head">
+        <h2 class="uikit-heading">{{ 'uiKit.tableDemoTitle' | t }}</h2>
+        <div class="uikit-table-state">
+          <label class="sr-only" for="uikit-table-state">{{ 'states.modeLabel' | t }}</label>
+          <select
+            id="uikit-table-state"
+            appUiSelect
+            [compact]="true"
+            [value]="tableState()"
+            data-testid="uikit-table-state"
+            (change)="onTableStateChange($event)"
+          >
+            <option value="ready">{{ 'states.modeReady' | t }}</option>
+            <option value="loading">{{ 'states.modeLoading' | t }}</option>
+            <option value="empty">{{ 'states.modeEmpty' | t }}</option>
+            <option value="error">{{ 'states.modeError' | t }}</option>
+            <option value="no-permission">{{ 'states.modeNoPermission' | t }}</option>
+          </select>
+        </div>
+      </div>
+
+      <app-ui-data-table
+        [rowData]="sampleRows"
+        [columnDefs]="sampleColumns"
+        [state]="tableState()"
+        [pagination]="false"
+        [loadingLabel]="'states.loadingLabel' | t"
+        [emptyTitle]="'uiKit.tableEmptyTitle' | t"
+        [emptyBody]="'uiKit.tableEmptyBody' | t"
+        [errorTitle]="'uiKit.tableErrorTitle' | t"
+        [errorBody]="'uiKit.tableErrorBody' | t"
+        [retryLabel]="'states.retry' | t"
+        [noPermissionTitle]="'states.noPermissionTitle' | t"
+        [noPermissionBody]="'states.noPermissionBody' | t"
+        (retry)="tableState.set('ready')"
+      />
+    </app-ui-card>
+  }
+}
+
+<app-ui-dialog [open]="dialogOpen()" [title]="'uiKit.dialogTitle' | t" (closed)="dialogOpen.set(false)">
+  <p class="uikit-sub">{{ 'uiKit.dialogBody' | t }}</p>
+  <button footer type="button" appUiButton variant="primary" size="sm" (click)="dialogOpen.set(false)">
+    {{ 'stock.done' | t }}
+  </button>
+</app-ui-dialog>

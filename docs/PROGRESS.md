@@ -1,8 +1,17 @@
 # Progress
-Current phase: 0
+Current phase: 1
 Task status is the checkboxes in `docs/phases/`.
 
 ## Log (newest first)
+- 2026-12-29 P1.02: implemented Sanctum stateful authentication (`login`, `two-factor-challenge`, `logout`, `me`), pure PHP RFC 6238 `TotpService` with encrypted secrets, replay guard, and recovery codes (`enable`, `confirm`, `disable`), `Password::defaults()` (min 10, mixed case, digits, symbols) with DB session revocation, `EnforceSessionIdleTimeout` (`120` min -> `401 SESSION_TIMEOUT`), login/2FA rate limits (`5/min`), Angular `AuthService`/`AuthStore`/`authGuard`/`authErrorInterceptor`/`SessionTimeoutService`, live `LoginPage` + `/account/security` page, plus Pint/Larastan/Pest, Karma, and Playwright E2E coverage.
+- 2026-12-26 P1.01: advanced to Phase 1 and completed the 20-component `shared/ui` library (adding `autocomplete`, `date`, `money-input`, `weight-input`, `checkbox`, `switch`, `confirm`, `tabs`, and pure string decimal normalization), added `/ui-kit` showcase route, mounted `UiConfirmDialogComponent` in `AppShellComponent`, upgraded prototype checkboxes to `UiCheckboxComponent`, and verified unit, lint, build, and Playwright E2E suites.
+- 2026-12-26 P0.09: documented verified fresh-clone setup, native local dev servers, database/migration steps, and backend/frontend lint, test, build, and live-proxy E2E commands in `AGENTS.md` and `README.md` (keeping `AGENTS.md` + `CLAUDE.md` under the 6,000-byte limit).
+- 2026-12-26 P0.08: added clickable Angular 19 prototype with light-neumorphic design tokens (`@angular/cdk`, `ag-grid-community`/`ag-grid-angular` v35, self-hosted `@fontsource/inter`), responsive App Shell, Login + 2FA prototype screen, AG Grid Stock Tag List with `cost.view` gating and all UI states, and static Retail Billing screen (`docs/07` fixtures, `F2/F4/F6/F8/F9/Esc` shortcuts, missing-rate guard), plus unit and Playwright E2E tests.
+- 2026-12-26 P0.07: installed `laravel/boost` (`v2.11.2`) in `backend/` configured for MCP + on-demand skills only, wired `laravel-boost` and `angular-cli` (`npx -y @angular/cli@21 mcp`) into `.mcp.json` and `.agents/plugins/jewellery-erp-mcp/`, added Pest verification tests, and preserved root `AGENTS.md`/`CLAUDE.md` unchanged.
+- 2026-12-26 P0.06: added GitHub Actions CI workflow (`.github/workflows/ci.yml`) covering Pint/Larastan quality checks, MySQL 9.7 migration up/down and Pest tests, Angular ESLint, Karma headless CI tests (`test:ci`), production build, live-backend Playwright E2E (`E2E_LIVE_BACKEND=1`), and Composer/npm dependency audits.
+- 2026-12-26 P0.05: installed Laravel Sanctum (`v4.5.0`) with stateful SPA/CSRF/CORS setup, configured Angular dev proxy (`proxy.conf.mjs`) and `HttpClient` XSRF/credentials interceptor, wired Home page to `/sanctum/csrf-cookie` and `/api/v1/health`, and verified backend, frontend, and live-proxy E2E tests.
+- 2026-12-26 P0.04: scaffolded Angular 19 (`19.2.10`, zoneless, standalone, `OnPush`, strict TS) in `frontend/` with SCSS design tokens (`src/styles/_tokens.scss`), `angular-eslint@19`, Karma/Jasmine unit tests, and Playwright E2E smoke test.
+- 2026-12-26 P0.03: scaffolded Laravel 13 (`v13.49.0`) in `backend/` for MySQL 9.7 (`database` cache/queue/session), configured Pest v4, Pint, and Larastan (level 6), and added Core `GET /api/v1/health` with unit and feature tests.
 - 2026-12-26: updated `docs/DECISIONS.md`, `AGENTS.md`, and specs for native non-Docker dev on current local versions (PHP 8.3, MySQL 9.7, database queues/cache, Angular 19 with Reactive Forms; removed P0.02).
 - 2026-12-26 P0.01: initialized `feature/P0.01-repo-setup` branch, top-level folder layout (`backend/`, `frontend/`, `docker/`), `.gitignore`, `.editorconfig`, and `.gitattributes`.
 

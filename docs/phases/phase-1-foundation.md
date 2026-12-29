@@ -1,8 +1,8 @@
 # Phase 1: foundation
 Read: 04, 05, 06, 07, 08, 12.
 
-- [ ] P1.01 UI kit and app shell (from the approved prototype)
-- [ ] P1.02 Login, logout, two-factor, password rules, session timeout
+- [x] P1.01 UI kit and app shell (from the approved prototype)
+- [x] P1.02 Login, logout, two-factor, password rules, session timeout
 - [ ] P1.03 Company, locations, departments
 - [ ] P1.04 Users, roles, permission registry, role grid, permission directive and route guards
 - [ ] P1.05 User scope matrix, ScopeContext, ScopedByArea trait, switcher, tests

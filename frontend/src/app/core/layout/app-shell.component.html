@@ -1,0 +1,206 @@
+<a class="skip-link" href="#main-content">{{ 'shell.skipToContent' | t }}</a>
+
+<div class="erp-shell" [class.is-compact]="isCompactViewport()">
+  @if (isCompactViewport() && drawerOpen()) {
+    <div class="erp-backdrop" aria-hidden="true" (click)="closeDrawer()"></div>
+  }
+
+  @if (sidebarVisible()) {
+    <aside
+      id="shell-sidebar"
+      class="erp-sidebar"
+      [class.is-drawer]="isCompactViewport()"
+      [cdkTrapFocus]="isCompactViewport() && drawerOpen()"
+      [attr.aria-label]="'nav.mainAria' | t"
+    >
+      <div class="erp-sidebar__brand">
+        <div>
+          <p class="erp-sidebar__title">{{ 'app.name' | t }}</p>
+          <p class="erp-sidebar__subtitle">{{ 'shell.brandSubtitle' | t }}</p>
+        </div>
+        @if (isCompactViewport()) {
+          <button
+            type="button"
+            appUiButton
+            variant="ghost"
+            size="sm"
+            [attr.aria-label]="'nav.closeMenu' | t"
+            (click)="closeDrawer()"
+          >
+            ×
+          </button>
+        }
+      </div>
+
+      <nav class="erp-nav" [attr.aria-label]="'nav.mainAria' | t">
+        @for (item of sessionStore.visibleNavItems(); track item.id) {
+          <a
+            class="erp-nav__link"
+            [routerLink]="item.route"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+            [attr.data-testid]="'nav-' + item.id"
+            (click)="onNavClick()"
+          >
+            {{ item.labelKey | t }}
+          </a>
+        }
+      </nav>
+
+      <div class="erp-sidebar__footer">
+        @if (authStore.user(); as authUser) {
+          <div class="erp-user-meta">
+            <p class="erp-user-meta__name" data-testid="shell-user-name">{{ authUser.name }}</p>
+            <p class="erp-user-meta__email" data-testid="shell-user-email">{{ authUser.email }}</p>
+          </div>
+          <a
+            appUiButton
+            variant="secondary"
+            size="sm"
+            routerLink="/account/security"
+            data-testid="sidebar-security-link"
+            (click)="onNavClick()"
+          >
+            {{ 'nav.security' | t }}
+          </a>
+          <button
+            type="button"
+            appUiButton
+            variant="ghost"
+            size="sm"
+            data-testid="sidebar-logout-btn"
+            (click)="signOut()"
+          >
+            {{ 'nav.signOut' | t }}
+          </button>
+        } @else {
+          <div class="erp-user-meta">
+            <p class="erp-user-meta__name" data-testid="shell-user-name">
+              {{ sessionStore.activeRole().userName }}
+            </p>
+            <p class="erp-user-meta__email" data-testid="shell-user-email">
+              {{ sessionStore.activeRole().userEmail }}
+            </p>
+          </div>
+          <a
+            appUiButton
+            variant="secondary"
+            size="sm"
+            routerLink="/login"
+            data-testid="sidebar-login-link"
+            (click)="onNavClick()"
+          >
+            {{ 'nav.signIn' | t }}
+          </a>
+        }
+        <a
+          appUiButton
+          variant="ghost"
+          size="sm"
+          routerLink="/ui-kit"
+          data-testid="sidebar-uikit-link"
+          (click)="onNavClick()"
+        >
+          {{ 'nav.uiKit' | t }}
+        </a>
+      </div>
+    </aside>
+  }
+
+  <div class="erp-workspace">
+    <header class="erp-topbar">
+      <div class="erp-topbar__left">
+        @if (isCompactViewport()) {
+          <button
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            aria-controls="shell-sidebar"
+            [attr.aria-expanded]="drawerOpen()"
+            [attr.aria-label]="'nav.toggleMenu' | t"
+            data-testid="menu-toggle-btn"
+            (click)="toggleDrawer()"
+          >
+            ☰
+          </button>
+        }
+
+        <div class="erp-scope-wrap">
+          <label class="sr-only" for="shell-scope-select">{{ 'shell.scopeLabel' | t }}</label>
+          <select
+            id="shell-scope-select"
+            appUiSelect
+            [compact]="true"
+            [value]="sessionStore.activeScopeId()"
+            data-testid="scope-switcher"
+            (change)="onScopeChange($event)"
+          >
+            @for (scope of sessionStore.scopes; track scope.id) {
+              <option [value]="scope.id">{{ scope.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="erp-rates" [attr.aria-label]="'shell.ratesLabel' | t" data-testid="topbar-rates">
+          @if (sessionStore.ratesConfigured()) {
+            @for (rate of sessionStore.rates; track rate.code) {
+              <span class="erp-rate-chip tabular-nums">
+                <strong class="erp-rate-chip__code">{{ rate.labelKey | t }}</strong>
+                <span>{{ 'shell.currencySymbol' | t }}{{ rate.ratePerGram }}{{ 'shell.rateUnit' | t }}</span>
+              </span>
+            }
+          } @else {
+            <app-ui-badge tone="danger" data-testid="topbar-rates-missing">
+              {{ 'shell.ratesMissing' | t }}
+            </app-ui-badge>
+          }
+        </div>
+      </div>
+
+      <div class="erp-topbar__right">
+        <form class="erp-quick-search" (submit)="onQuickSearch($event)">
+          <label class="sr-only" for="shell-quick-search">{{ 'shell.searchLabel' | t }}</label>
+          <input
+            id="shell-quick-search"
+            appUiInput
+            [compact]="true"
+            type="search"
+            [value]="quickSearchQuery()"
+            [placeholder]="'shell.searchPlaceholder' | t"
+            data-testid="topbar-search-input"
+            (input)="onSearchInput($event)"
+          />
+          <button type="submit" appUiButton variant="secondary" size="sm" data-testid="topbar-search-btn">
+            {{ 'shell.searchSubmit' | t }}
+          </button>
+        </form>
+
+        <div class="erp-role-wrap">
+          <label class="sr-only" for="shell-role-select">{{ 'shell.roleLabel' | t }}</label>
+          <select
+            id="shell-role-select"
+            appUiSelect
+            [compact]="true"
+            [value]="sessionStore.roleId()"
+            data-testid="role-switcher"
+            (change)="onRoleChange($event)"
+          >
+            @for (preset of sessionStore.rolePresets; track preset.id) {
+              <option [value]="preset.id">{{ preset.labelKey | t }}</option>
+            }
+          </select>
+        </div>
+
+        <app-ui-badge tone="accent">{{ 'shell.prototypePill' | t }}</app-ui-badge>
+      </div>
+    </header>
+
+    <main id="main-content" class="erp-main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<app-ui-confirm-dialog />
+<app-ui-toast-container />

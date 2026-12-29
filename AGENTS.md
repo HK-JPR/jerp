@@ -64,4 +64,9 @@ If a pinned version cannot be used, stop and ask.
 - Task ticked in the phase file and a short line added to `docs/PROGRESS.md`
 
 ## Commands
-Filled in by task P0.09.
+- **Setup (`backend/`)**: `composer install`; copy `.env.example` -> `.env` and `.env.testing.example` -> `.env.testing`; create MySQL DBs `jewellery_erp` & `jewellery_erp_test`; `php artisan key:generate`; `php artisan key:generate --env=testing`; `php artisan migrate`
+- **Setup (`frontend/`)**: `npm ci`; `npx playwright install chromium`
+- **Dev (native)**: `backend/`: `php artisan serve --host=127.0.0.1 --port=8000`, `php artisan queue:work`, `php artisan schedule:work`; `frontend/`: `npm start` (`http://127.0.0.1:4200` proxy -> `:8000`)
+- **Backend checks (`backend/`)**: `composer lint` (Pint), `composer stan` (Larastan), `composer test` (Pest), `composer check` (all three), `composer audit --locked --no-interaction`
+- **Migrations check (`backend/`)**: `php artisan migrate --env=testing --force`, `php artisan migrate:rollback --env=testing --force`, `php artisan migrate --env=testing --force`
+- **Frontend checks (`frontend/`)**: `npm run lint`, `npm run test:ci`, `npm run build`, `npm run e2e` (live backend: `E2E_LIVE_BACKEND=1`), `npm audit --audit-level=high`

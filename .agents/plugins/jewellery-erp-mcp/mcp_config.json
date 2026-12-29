@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "laravel-boost": {
+      "command": "node",
+      "args": [
+        "-e",
+        "const fs=require('fs'),p=require('path'),{spawn}=require('child_process');let r=process.env.PLUGIN_ROOT?p.resolve(process.env.PLUGIN_ROOT,'../../..'):process.cwd();while(!fs.existsSync(p.join(r,'backend','artisan'))){const u=p.dirname(r);if(u===r)break;r=u;}const b=p.join(r,'backend');const c=spawn('php',[p.join(b,'artisan'),'boost:mcp'],{cwd:b,stdio:'inherit'});c.on('error',e=>{console.error(e);process.exit(1);});c.on('exit',k=>process.exit(k??1));"
+      ]
+    },
+    "angular-cli": {
+      "command": "node",
+      "args": [
+        "-e",
+        "const fs=require('fs'),p=require('path'),{spawn}=require('child_process');let r=process.env.PLUGIN_ROOT?p.resolve(process.env.PLUGIN_ROOT,'../../..'):process.cwd();while(!fs.existsSync(p.join(r,'frontend','angular.json'))){const u=p.dirname(r);if(u===r)break;r=u;}const w=process.platform==='win32';const c=spawn(w?'cmd.exe':'npx',w?['/d','/s','/c','npx','-y','@angular/cli@21','mcp']:['-y','@angular/cli@21','mcp'],{cwd:r,stdio:'inherit'});c.on('error',e=>{console.error(e);process.exit(1);});c.on('exit',k=>process.exit(k??1));"
+      ]
+    }
+  }
+}
