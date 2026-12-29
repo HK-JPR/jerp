@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Modules\Core\Auth\Exceptions\AuthFlowException;
+use App\Support\Exceptions\ApiException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -53,6 +57,30 @@ return Application::configure(basePath: dirname(__DIR__))
             ], $exception->statusCode);
         });
 
+        $exceptions->render(static function (ApiException $exception, Request $request) use ($isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'code' => $exception->errorCode,
+                'errors' => $exception->errors === [] ? new stdClass() : $exception->errors,
+            ], $exception->statusCode);
+        });
+
+        $exceptions->render(static function (ModelNotFoundException|NotFoundHttpException $exception, Request $request) use ($isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => 'Resource not found.',
+                'code' => 'NOT_FOUND',
+                'errors' => new stdClass(),
+            ], Response::HTTP_NOT_FOUND);
+        });
+
         $exceptions->render(static function (ValidationException $exception, Request $request) use ($isApiRequest): ?JsonResponse {
             if (! $isApiRequest($request)) {
                 return null;
@@ -77,7 +105,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ], Response::HTTP_UNAUTHORIZED);
         });
 
-        $exceptions->render(static function (AuthorizationException $exception, Request $request) use ($isApiRequest): ?JsonResponse {
+        $exceptions->render(static function (AuthorizationException|AccessDeniedHttpException $exception, Request $request) use ($isApiRequest): ?JsonResponse {
             if (! $isApiRequest($request)) {
                 return null;
             }

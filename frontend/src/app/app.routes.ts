@@ -23,6 +23,12 @@ export const routes: Routes = [
           import('./features/account/security.page').then((m) => m.SecurityPage),
       },
       {
+        path: 'settings/organization',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/settings/organization.page').then((m) => m.OrganizationPage),
+      },
+      {
         path: 'stock/tags',
         loadComponent: () =>
           import('./features/stock/tags-list.page').then((m) => m.TagsListPage),
