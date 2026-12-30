@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Core\Organization\Services;
 
 use App\Models\User;
+use App\Modules\Core\Audit\Services\AuditService;
 use App\Modules\Core\Organization\Models\Department;
 use App\Support\Exceptions\ApiException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -17,6 +18,11 @@ final class DepartmentService
      * @var list<string>
      */
     private const ALLOWED_SORTS = ['code', 'name', 'is_general', 'is_active', 'created_at', 'updated_at'];
+
+    public function __construct(
+        private readonly AuditService $auditService,
+    ) {
+    }
 
     /**
      * @param  array<string, mixed>  $params
@@ -72,14 +78,16 @@ final class DepartmentService
      */
     public function create(array $data, User $actor): Department
     {
-        return DB::transaction(static function () use ($data, $actor): Department {
+        $audit = $this->auditService;
+
+        return DB::transaction(static function () use ($data, $actor, $audit): Department {
             $makeGeneral = (bool) ($data['is_general'] ?? false);
 
             if ($makeGeneral) {
                 self::clearExistingGeneral(null, $actor);
             }
 
-            return Department::query()->create([
+            $created = Department::query()->create([
                 'code' => strtoupper(trim((string) $data['code'])),
                 'name' => trim((string) $data['name']),
                 'is_general' => $makeGeneral,
@@ -88,6 +96,21 @@ final class DepartmentService
                 'created_by' => $actor->id,
                 'updated_by' => $actor->id,
             ]);
+
+            $audit->record(
+                action: 'department.created',
+                entity: 'department',
+                entityId: $created->id,
+                new: [
+                    'code' => $created->code,
+                    'name' => $created->name,
+                    'is_general' => $created->is_general,
+                    'is_active' => $created->is_active,
+                ],
+                actor: $actor,
+            );
+
+            return $created;
         });
     }
 
@@ -97,8 +120,9 @@ final class DepartmentService
     public function update(Department $department, array $data, User $actor): Department
     {
         $expectedVersion = (int) $data['version'];
+        $audit = $this->auditService;
 
-        return DB::transaction(static function () use ($department, $data, $actor, $expectedVersion): Department {
+        return DB::transaction(static function () use ($department, $data, $actor, $expectedVersion, $audit): Department {
             $locked = Department::query()->whereKey($department->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->version !== $expectedVersion) {
@@ -130,6 +154,12 @@ final class DepartmentService
                 self::clearExistingGeneral($locked->id, $actor);
             }
 
+            $before = [
+                'code' => $locked->code,
+                'name' => $locked->name,
+                'is_general' => $locked->is_general,
+            ];
+
             $locked->code = strtoupper(trim((string) $data['code']));
             $locked->name = trim((string) $data['name']);
             $locked->is_general = $makeGeneral;
@@ -137,13 +167,28 @@ final class DepartmentService
             $locked->updated_by = $actor->id;
             $locked->save();
 
+            $audit->record(
+                action: 'department.updated',
+                entity: 'department',
+                entityId: $locked->id,
+                old: $before,
+                new: [
+                    'code' => $locked->code,
+                    'name' => $locked->name,
+                    'is_general' => $locked->is_general,
+                ],
+                actor: $actor,
+            );
+
             return $locked->refresh();
         });
     }
 
     public function setActive(Department $department, bool $isActive, int $expectedVersion, User $actor): Department
     {
-        return DB::transaction(static function () use ($department, $isActive, $expectedVersion, $actor): Department {
+        $audit = $this->auditService;
+
+        return DB::transaction(static function () use ($department, $isActive, $expectedVersion, $actor, $audit): Department {
             $locked = Department::query()->whereKey($department->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->version !== $expectedVersion) {
@@ -164,10 +209,20 @@ final class DepartmentService
                 return $locked;
             }
 
+            $before = $locked->is_active;
             $locked->is_active = $isActive;
             $locked->version = $locked->version + 1;
             $locked->updated_by = $actor->id;
             $locked->save();
+
+            $audit->record(
+                action: $isActive ? 'department.activated' : 'department.deactivated',
+                entity: 'department',
+                entityId: $locked->id,
+                old: ['is_active' => $before],
+                new: ['is_active' => $isActive],
+                actor: $actor,
+            );
 
             return $locked->refresh();
         });

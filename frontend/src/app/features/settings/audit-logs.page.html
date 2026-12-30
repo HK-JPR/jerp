@@ -1,0 +1,181 @@
+<section class="audit-page">
+  <nav class="settings-subnav" [attr.aria-label]="'settings.nav.label' | t">
+    <a class="settings-subnav__link" routerLink="/settings/organization" routerLinkActive="is-active">
+      {{ 'settings.nav.organization' | t }}
+    </a>
+    <a class="settings-subnav__link" routerLink="/settings/access" routerLinkActive="is-active">
+      {{ 'settings.nav.access' | t }}
+    </a>
+    <a
+      *appCan="'core.audit.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/audit"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.audit' | t }}
+    </a>
+  </nav>
+
+  <app-ui-page-header
+    [eyebrow]="'audit.eyebrow' | t"
+    [title]="'audit.title' | t"
+    [subtitle]="'audit.subtitle' | t"
+  >
+    <div actions class="audit-header-actions">
+      @if (state() === 'ready') {
+        <app-ui-badge tone="neutral" data-testid="audit-total-badge">{{ countText() }}</app-ui-badge>
+      }
+      <button
+        *appCan="'core.audit.export'"
+        type="button"
+        appUiButton
+        variant="secondary"
+        [disabled]="exporting()"
+        data-testid="audit-export-btn"
+        (click)="exportCsv()"
+      >
+        {{ (exporting() ? 'audit.exporting' : 'audit.exportBtn') | t }}
+      </button>
+    </div>
+  </app-ui-page-header>
+
+  <app-ui-card>
+    <form class="audit-filters" [formGroup]="filterForm" (ngSubmit)="loadLogs()">
+      <app-ui-field [label]="'audit.searchLabel' | t" forId="audit-search-input">
+        <input
+          id="audit-search-input"
+          appUiInput
+          [compact]="true"
+          type="search"
+          formControlName="search"
+          [placeholder]="'audit.searchPlaceholder' | t"
+          data-testid="audit-search-input"
+        />
+      </app-ui-field>
+
+      <app-ui-field [label]="'audit.actionLabel' | t" forId="audit-action-input">
+        <input
+          id="audit-action-input"
+          appUiInput
+          [compact]="true"
+          type="text"
+          formControlName="action"
+          [placeholder]="'audit.actionPlaceholder' | t"
+          data-testid="audit-action-input"
+        />
+      </app-ui-field>
+
+      <app-ui-field [label]="'audit.entityLabel' | t" forId="audit-entity-input">
+        <input
+          id="audit-entity-input"
+          appUiInput
+          [compact]="true"
+          type="text"
+          formControlName="entity"
+          [placeholder]="'audit.entityPlaceholder' | t"
+          data-testid="audit-entity-input"
+        />
+      </app-ui-field>
+
+      <app-ui-field [label]="'audit.dateFromLabel' | t" forId="audit-date-from">
+        <input id="audit-date-from" appUiInput [compact]="true" type="date" formControlName="date_from" />
+      </app-ui-field>
+
+      <app-ui-field [label]="'audit.dateToLabel' | t" forId="audit-date-to">
+        <input id="audit-date-to" appUiInput [compact]="true" type="date" formControlName="date_to" />
+      </app-ui-field>
+
+      <div class="audit-filter-actions">
+        <button type="submit" appUiButton variant="primary" size="sm" data-testid="audit-apply-btn">
+          {{ 'audit.applyFilters' | t }}
+        </button>
+        <button type="button" appUiButton variant="ghost" size="sm" (click)="resetFilters()">
+          {{ 'audit.resetFilters' | t }}
+        </button>
+      </div>
+    </form>
+
+    <app-ui-data-table
+      [rowData]="logs()"
+      [columnDefs]="columnDefs"
+      [state]="state()"
+      [loadingLabel]="'states.loadingLabel' | t"
+      [emptyTitle]="'audit.emptyTitle' | t"
+      [emptyBody]="'audit.emptyBody' | t"
+      [errorTitle]="'audit.errorTitle' | t"
+      [errorBody]="'audit.errorBody' | t"
+      [retryLabel]="'org.retry' | t"
+      [noPermissionTitle]="'org.noPermissionTitle' | t"
+      [noPermissionBody]="'audit.noPermissionBody' | t"
+      (rowSelected)="onRowSelected($event)"
+      (retry)="loadLogs()"
+    />
+  </app-ui-card>
+</section>
+
+<app-ui-dialog
+  [open]="detailOpen()"
+  [wide]="true"
+  [title]="detailTitle()"
+  (closed)="closeDetail()"
+>
+  @if (selectedLog(); as entry) {
+    <div class="audit-meta-grid" data-testid="audit-detail-dialog">
+      <div>
+        <span class="audit-meta-label">{{ 'audit.colTimestamp' | t }}</span>
+        <p class="audit-meta-value tabular-nums">{{ formatTimestamp(entry.created_at) }}</p>
+      </div>
+      <div>
+        <span class="audit-meta-label">{{ 'audit.colActor' | t }}</span>
+        <p class="audit-meta-value">
+          {{ entry.user ? entry.user.name + ' (' + entry.user.email + ')' : ('audit.systemActor' | t) }}
+        </p>
+      </div>
+      <div>
+        <span class="audit-meta-label">{{ 'audit.colEntity' | t }}</span>
+        <p class="audit-meta-value">{{ entry.entity }} {{ entry.entity_id ? '#' + entry.entity_id : '' }}</p>
+      </div>
+      <div>
+        <span class="audit-meta-label">{{ 'audit.colIp' | t }}</span>
+        <p class="audit-meta-value tabular-nums">{{ entry.ip ?? '--' }}</p>
+      </div>
+    </div>
+
+    @if (!authStore.canViewCost() || !authStore.canViewMargin()) {
+      <app-ui-alert tone="neutral" [title]="'audit.costRedactedTitle' | t">
+        <p class="audit-note">{{ 'audit.costRedactedBody' | t }}</p>
+      </app-ui-alert>
+    }
+
+    @if (diffRows().length > 0) {
+      <div class="audit-diff-wrap">
+        <table class="audit-diff-table" data-testid="audit-diff-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'audit.diffFieldCol' | t }}</th>
+              <th scope="col">{{ 'audit.diffOldCol' | t }}</th>
+              <th scope="col">{{ 'audit.diffNewCol' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of diffRows(); track row.field) {
+              <tr>
+                <th scope="row">{{ row.field }}</th>
+                <td class="audit-diff-old">{{ row.oldValue }}</td>
+                <td class="audit-diff-new">{{ row.newValue }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="audit-note">{{ 'audit.noDiffBody' | t }}</p>
+    }
+  }
+
+  <div footer>
+    <button type="button" appUiButton variant="secondary" (click)="closeDetail()">
+      {{ 'states.closeDialog' | t }}
+    </button>
+  </div>
+</app-ui-dialog>

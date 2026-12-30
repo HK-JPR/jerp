@@ -6,6 +6,7 @@ namespace App\Modules\Core\Access\Services;
 
 use App\Models\User;
 use App\Modules\Core\Access\Models\Role;
+use App\Modules\Core\Audit\Services\AuditService;
 use App\Support\Exceptions\ApiException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,6 +19,11 @@ final class UserService
      * @var list<string>
      */
     private const ALLOWED_SORTS = ['name', 'email', 'is_active', 'last_login_at', 'created_at', 'updated_at'];
+
+    public function __construct(
+        private readonly AuditService $auditService,
+    ) {
+    }
 
     /**
      * @param  array<string, mixed>  $params
@@ -74,7 +80,9 @@ final class UserService
      */
     public function create(array $data, User $actor): User
     {
-        return DB::transaction(static function () use ($data, $actor): User {
+        $audit = $this->auditService;
+
+        return DB::transaction(static function () use ($data, $actor, $audit): User {
             $user = new User();
             $user->fill([
                 'name' => trim((string) $data['name']),
@@ -98,6 +106,21 @@ final class UserService
 
             app(PermissionRegistrar::class)->forgetCachedPermissions();
 
+            $roleNames = $roles->pluck('name')->map(static fn (mixed $n): string => (string) $n)->sort()->values()->all();
+            $audit->record(
+                action: 'user.created',
+                entity: 'user',
+                entityId: $user->id,
+                new: [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'mobile' => $user->mobile,
+                    'is_active' => $user->is_active,
+                    'roles' => $roleNames,
+                ],
+                actor: $actor,
+            );
+
             return $user->load(['roles.permissions']);
         });
     }
@@ -108,8 +131,9 @@ final class UserService
     public function update(User $target, array $data, User $actor): User
     {
         $expectedVersion = (int) $data['version'];
+        $audit = $this->auditService;
 
-        return DB::transaction(static function () use ($target, $data, $actor, $expectedVersion): User {
+        return DB::transaction(static function () use ($target, $data, $actor, $expectedVersion, $audit): User {
             /** @var User $locked */
             $locked = User::query()->whereKey($target->id)->with('roles')->lockForUpdate()->firstOrFail();
 
@@ -136,6 +160,14 @@ final class UserService
                 );
             }
 
+            $oldRoleNames = $locked->roles->pluck('name')->map(static fn (mixed $n): string => (string) $n)->sort()->values()->all();
+            $before = [
+                'name' => $locked->name,
+                'email' => $locked->email,
+                'mobile' => $locked->mobile,
+                'roles' => $oldRoleNames,
+            ];
+
             $locked->name = trim((string) $data['name']);
             $locked->email = strtolower(trim((string) $data['email']));
             $locked->mobile = self::nullableTrim($data['mobile'] ?? null);
@@ -157,13 +189,35 @@ final class UserService
                 self::revokeAllDatabaseSessions($locked);
             }
 
+            $newRoleNames = $newRoles->pluck('name')->map(static fn (mixed $n): string => (string) $n)->sort()->values()->all();
+            $after = [
+                'name' => $locked->name,
+                'email' => $locked->email,
+                'mobile' => $locked->mobile,
+                'roles' => $newRoleNames,
+            ];
+            if ($passwordReset) {
+                $after['password_reset'] = true;
+            }
+
+            $audit->record(
+                action: 'user.updated',
+                entity: 'user',
+                entityId: $locked->id,
+                old: $before,
+                new: $after,
+                actor: $actor,
+            );
+
             return $locked->load(['roles.permissions']);
         });
     }
 
     public function setActive(User $target, bool $isActive, int $expectedVersion, User $actor): User
     {
-        return DB::transaction(static function () use ($target, $isActive, $expectedVersion, $actor): User {
+        $audit = $this->auditService;
+
+        return DB::transaction(static function () use ($target, $isActive, $expectedVersion, $actor, $audit): User {
             /** @var User $locked */
             $locked = User::query()->whereKey($target->id)->with('roles')->lockForUpdate()->firstOrFail();
 
@@ -194,6 +248,7 @@ final class UserService
                 return $locked->load(['roles.permissions']);
             }
 
+            $before = $locked->is_active;
             $locked->is_active = $isActive;
             $locked->version = $locked->version + 1;
             $locked->updated_by = $actor->id;
@@ -202,6 +257,15 @@ final class UserService
             if (! $isActive) {
                 self::revokeAllDatabaseSessions($locked);
             }
+
+            $audit->record(
+                action: $isActive ? 'user.activated' : 'user.deactivated',
+                entity: 'user',
+                entityId: $locked->id,
+                old: ['is_active' => $before],
+                new: ['is_active' => $isActive],
+                actor: $actor,
+            );
 
             return $locked->load(['roles.permissions']);
         });

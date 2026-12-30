@@ -71,5 +71,5 @@ building, and update this file.
 - posting_rules(event, line_key, account_id)
 - templates(kind: invoice|tag, doc_type?, location_id?, name, version, definition JSON, is_default)
 - approvals(document_id, rule, requested_by, decided_by, decision, note)
-- audit_logs(user_id, action, entity, entity_id, old JSON, new JSON, ip)
+- audit_logs(user_id?, action, entity, entity_id?, location_id?, department_id?, old JSON?, new JSON?, ip?, user_agent?, created_at) insert only
 - import_batches(type, file, status, mapping JSON, errors JSON); idempotency_keys

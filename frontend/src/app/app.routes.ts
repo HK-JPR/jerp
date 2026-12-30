@@ -43,6 +43,12 @@ export const routes: Routes = [
           import('./features/settings/access.page').then((m) => m.AccessPage),
       },
       {
+        path: 'settings/audit',
+        canActivate: [permissionGuard('core.audit.view')],
+        loadComponent: () =>
+          import('./features/settings/audit-logs.page').then((m) => m.AuditLogsPage),
+      },
+      {
         path: 'stock/tags',
         loadComponent: () =>
           import('./features/stock/tags-list.page').then((m) => m.TagsListPage),

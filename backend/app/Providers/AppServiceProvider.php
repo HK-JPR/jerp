@@ -9,6 +9,8 @@ use App\Modules\Core\Access\Models\Role;
 use App\Modules\Core\Access\Policies\RolePolicy;
 use App\Modules\Core\Access\Policies\UserPolicy;
 use App\Modules\Core\Access\Scope\ScopeContextHolder;
+use App\Modules\Core\Audit\Models\AuditLog;
+use App\Modules\Core\Audit\Policies\AuditLogPolicy;
 use App\Modules\Core\Organization\Models\Company;
 use App\Modules\Core\Organization\Models\Department;
 use App\Modules\Core\Organization\Models\Location;
@@ -43,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Department::class, DepartmentPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(AuditLog::class, AuditLogPolicy::class);
 
         Password::defaults(function (): Password {
             $rule = Password::min((int) config('security.password.min_length', 10));

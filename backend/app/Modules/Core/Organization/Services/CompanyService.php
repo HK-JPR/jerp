@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace App\Modules\Core\Organization\Services;
 
 use App\Models\User;
+use App\Modules\Core\Audit\Services\AuditService;
 use App\Modules\Core\Organization\Models\Company;
 use App\Support\Exceptions\ApiException;
 use Illuminate\Support\Facades\DB;
 
 final class CompanyService
 {
+    public function __construct(
+        private readonly AuditService $auditService,
+    ) {
+    }
+
     public function current(): ?Company
     {
         return Company::query()->orderBy('id')->first();
@@ -21,13 +27,15 @@ final class CompanyService
      */
     public function upsert(array $data, User $actor): Company
     {
-        return DB::transaction(static function () use ($data, $actor): Company {
+        $audit = $this->auditService;
+
+        return DB::transaction(static function () use ($data, $actor, $audit): Company {
             $company = Company::query()->orderBy('id')->lockForUpdate()->first();
 
             $payload = self::normalizePayload($data);
 
             if ($company === null) {
-                return Company::query()->create([
+                $created = Company::query()->create([
                     ...$payload,
                     'timezone' => 'Asia/Kolkata',
                     'currency_code' => 'INR',
@@ -35,6 +43,16 @@ final class CompanyService
                     'created_by' => $actor->id,
                     'updated_by' => $actor->id,
                 ]);
+
+                $audit->record(
+                    action: 'company.created',
+                    entity: 'company',
+                    entityId: $created->id,
+                    new: $payload,
+                    actor: $actor,
+                );
+
+                return $created;
             }
 
             $expectedVersion = isset($data['version']) ? (int) $data['version'] : null;
@@ -45,12 +63,23 @@ final class CompanyService
                 );
             }
 
+            $before = $company->only(array_keys($payload));
+
             $company->fill([
                 ...$payload,
                 'version' => $company->version + 1,
                 'updated_by' => $actor->id,
             ]);
             $company->save();
+
+            $audit->record(
+                action: 'company.updated',
+                entity: 'company',
+                entityId: $company->id,
+                old: $before,
+                new: $company->only(array_keys($payload)),
+                actor: $actor,
+            );
 
             return $company->refresh();
         });
