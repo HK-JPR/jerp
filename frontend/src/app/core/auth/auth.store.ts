@@ -50,6 +50,8 @@ export class AuthStore {
   readonly sessionExpiredReason = this._sessionExpiredReason.asReadonly();
   readonly roles = computed<readonly string[]>(() => this._user()?.roles ?? []);
   readonly permissions = computed<readonly string[]>(() => this._user()?.permissions ?? []);
+  readonly canViewCost = computed<boolean>(() => this.hasPermission('cost.view'));
+  readonly canViewMargin = computed<boolean>(() => this.hasPermission('margin.view'));
   readonly maxDiscountPercent = computed<string | null>(
     () => this._user()?.max_discount_percent ?? null,
   );

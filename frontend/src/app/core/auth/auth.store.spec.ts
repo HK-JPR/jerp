@@ -108,4 +108,38 @@ describe('AuthStore', () => {
     expect(store.isAuthenticated()).toBeFalse();
     expect(sessionStorage.getItem('erp_auth_active')).toBeNull();
   });
+
+  it('derives canViewCost and canViewMargin independently from user permissions', async () => {
+    expect(store.canViewCost()).toBeFalse();
+    expect(store.canViewMargin()).toBeFalse();
+
+    sessionStorage.setItem('erp_auth_active', '1');
+    const restoreCostOnly = store.restoreSession(true);
+    httpTesting.expectOne('/api/v1/auth/me').flush({
+      data: {
+        user: { ...MOCK_USER, permissions: ['cost.view'] },
+        session: { idle_timeout_minutes: 120 },
+      },
+    });
+    await restoreCostOnly;
+
+    expect(store.canViewCost()).toBeTrue();
+    expect(store.canViewMargin()).toBeFalse();
+
+    const restoreBoth = store.restoreSession(true);
+    httpTesting.expectOne('/api/v1/auth/me').flush({
+      data: {
+        user: { ...MOCK_USER, permissions: ['cost.view', 'margin.view'] },
+        session: { idle_timeout_minutes: 120 },
+      },
+    });
+    await restoreBoth;
+
+    expect(store.canViewCost()).toBeTrue();
+    expect(store.canViewMargin()).toBeTrue();
+
+    store.clearSession(null);
+    expect(store.canViewCost()).toBeFalse();
+    expect(store.canViewMargin()).toBeFalse();
+  });
 });
