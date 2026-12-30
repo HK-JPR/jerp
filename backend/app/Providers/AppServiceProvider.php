@@ -29,6 +29,8 @@ use App\Modules\Masters\Models\Category;
 use App\Modules\Masters\Models\ChargeChart;
 use App\Modules\Masters\Models\Item;
 use App\Modules\Masters\Models\Metal;
+use App\Modules\Masters\Models\MetalRate;
+use App\Modules\Masters\Models\Party;
 use App\Modules\Masters\Models\PaymentMode;
 use App\Modules\Masters\Models\Purity;
 use App\Modules\Masters\Models\Stone;
@@ -37,6 +39,8 @@ use App\Modules\Masters\Policies\CategoryPolicy;
 use App\Modules\Masters\Policies\ChargeChartPolicy;
 use App\Modules\Masters\Policies\ItemPolicy;
 use App\Modules\Masters\Policies\MetalPolicy;
+use App\Modules\Masters\Policies\MetalRatePolicy;
+use App\Modules\Masters\Policies\PartyPolicy;
 use App\Modules\Masters\Policies\PaymentModePolicy;
 use App\Modules\Masters\Policies\PurityPolicy;
 use App\Modules\Masters\Policies\StonePolicy;
@@ -82,6 +86,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Item::class, ItemPolicy::class);
         Gate::policy(Stone::class, StonePolicy::class);
         Gate::policy(PaymentMode::class, PaymentModePolicy::class);
+        Gate::policy(Party::class, PartyPolicy::class);
+        Gate::policy(MetalRate::class, MetalRatePolicy::class);
 
         Password::defaults(function (): Password {
             $rule = Password::min((int) config('security.password.min_length', 10));

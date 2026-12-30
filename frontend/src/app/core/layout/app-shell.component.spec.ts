@@ -272,4 +272,63 @@ describe('AppShellComponent', () => {
     expect(element.querySelector('[data-testid="scope-empty-badge"]')).not.toBeNull();
     expect(element.querySelector('[data-testid="scope-switcher"]')).toBeNull();
   });
+
+  it('displays live metal rate chips in top bar when authenticated with masters.rate.view', async () => {
+    sessionStorage.setItem('erp_auth_active', '1');
+    const restore = authStore.restoreSession();
+    httpTesting.expectOne('/api/v1/auth/me').flush({
+      data: {
+        user: {
+          id: 1,
+          name: 'Aarav Mehta',
+          email: 'aarav@alankarjewels.in',
+          mobile: null,
+          is_active: true,
+          two_factor_enabled: false,
+          last_login_at: null,
+          password_changed_at: null,
+          permissions: ['masters.rate.view'],
+        },
+        session: { idle_timeout_minutes: 120 },
+      },
+    });
+    await restore;
+
+    const fixture = TestBed.createComponent(AppShellComponent);
+    fixture.detectChanges();
+
+    httpTesting.expectOne('/api/v1/masters/rates/today').flush({
+      data: {
+        date: '2026-12-30',
+        timezone: 'Asia/Kolkata',
+        location_id: null,
+        has_any_today_rate: true,
+        has_all_today_rates: true,
+        rates: [
+          {
+            metal_id: 1,
+            metal_code: 'GOLD',
+            metal_name: 'Gold',
+            purity_id: 2,
+            purity_name: '22K',
+            purity_percent: '91.600',
+            rate_id: 1,
+            location_id: null,
+            location_name: null,
+            sale_rate: '7040.00',
+            buy_rate: '6840.00',
+            effective_at: '2026-12-30T04:30:00Z',
+            source: 'company',
+            is_today: true,
+          },
+        ],
+      },
+    });
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[data-testid="live-rate-22K"]')?.textContent).toContain('7040');
+  });
 });

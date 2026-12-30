@@ -37,6 +37,11 @@ final class ListMastersRequest extends FormRequest
             'filter.unit' => ['sometimes', 'nullable', 'string', 'max:16'],
             'filter.code' => ['sometimes', 'nullable', 'string', 'max:24'],
             'filter.is_cash' => ['sometimes', 'nullable'],
+            'filter.state_code' => ['sometimes', 'nullable', 'string', 'size:2'],
+            'filter.purity_id' => ['sometimes', 'nullable', 'integer'],
+            'filter.location_id' => ['sometimes', 'nullable', 'string', 'max:24'],
+            'filter.date_from' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'filter.date_to' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ];
     }
 }

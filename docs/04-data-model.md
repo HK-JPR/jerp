@@ -24,9 +24,10 @@ building, and update this file.
 - stones(name, type, unit: carat|gram|piece, rate, is_active, version)
 - charge_charts(name, party_id?, rules JSON: making type and value, wastage percent, slabs,
   is_active, version)
-- parties(code, name, mobile, types: customer|supplier|karigar, state_code, gstin, pan_encrypted,
-  address, credit_limit_money, credit_limit_fine)
-- metal_rates(metal_id, purity_id, location_id?, sale_rate, buy_rate, effective_at, user_id)
+- parties(code, name, mobile?, email?, types: customer|supplier|karigar[], state_code?, gstin?,
+  pan_encrypted?, pan_masked?, address?, credit_limit_money?, credit_limit_fine?, is_active, version)
+- metal_rates(metal_id, purity_id, location_id?, sale_rate, buy_rate, effective_at, user_id,
+  created_at) insert only
 - tax_codes(code, name, rate, effective_from, is_active, version)
 - payment_modes(code, name, ledger_account_id?, is_cash, requires_reference, is_active, version)
 

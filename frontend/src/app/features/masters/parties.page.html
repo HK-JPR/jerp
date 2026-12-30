@@ -1,0 +1,263 @@
+<section class="pty-page">
+  <nav class="settings-subnav" [attr.aria-label]="'settings.nav.label' | t">
+    <a class="settings-subnav__link" routerLink="/settings/organization" routerLinkActive="is-active">
+      {{ 'settings.nav.organization' | t }}
+    </a>
+    <a class="settings-subnav__link" routerLink="/settings/access" routerLinkActive="is-active">
+      {{ 'settings.nav.access' | t }}
+    </a>
+    <a
+      *appCan="['masters.metal.view', 'masters.item.view', 'masters.tax.view', 'masters.payment_mode.view']"
+      class="settings-subnav__link"
+      routerLink="/settings/masters"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.masters' | t }}
+    </a>
+    <a *appCan="'masters.party.view'" class="settings-subnav__link" routerLink="/settings/parties" routerLinkActive="is-active">
+      {{ 'settings.nav.parties' | t }}
+    </a>
+    <a *appCan="'masters.rate.view'" class="settings-subnav__link" routerLink="/settings/rates" routerLinkActive="is-active">
+      {{ 'settings.nav.rates' | t }}
+    </a>
+    <a *appCan="'core.setting.view'" class="settings-subnav__link" routerLink="/settings/configuration" routerLinkActive="is-active">
+      {{ 'settings.nav.configuration' | t }}
+    </a>
+    <a *appCan="'core.setting.view'" class="settings-subnav__link" routerLink="/settings/workflows" routerLinkActive="is-active">
+      {{ 'settings.nav.workflows' | t }}
+    </a>
+    <a *appCan="'core.approval.view'" class="settings-subnav__link" routerLink="/settings/approvals" routerLinkActive="is-active">
+      {{ 'settings.nav.approvals' | t }}
+    </a>
+    <a *appCan="'core.audit.view'" class="settings-subnav__link" routerLink="/settings/audit" routerLinkActive="is-active">
+      {{ 'settings.nav.audit' | t }}
+    </a>
+  </nav>
+
+  <app-ui-page-header
+    [eyebrow]="'parties.eyebrow' | t"
+    [title]="'parties.title' | t"
+    [subtitle]="'parties.subtitle' | t"
+  >
+    <div actions>
+      @if (canCreate()) {
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          data-testid="add-party-btn"
+          (click)="openCreate()"
+        >
+          {{ 'parties.addBtn' | t }}
+        </button>
+      }
+    </div>
+  </app-ui-page-header>
+
+  <app-ui-card>
+    <div class="pty-filters">
+      <app-ui-field [label]="'parties.searchLabel' | t">
+        <input
+          appUiInput
+          type="search"
+          [value]="searchTerm()"
+          [placeholder]="'parties.searchPlaceholder' | t"
+          data-testid="parties-search-input"
+          (input)="onSearch($event)"
+          (keyup.enter)="loadParties()"
+        />
+      </app-ui-field>
+
+      <app-ui-field [label]="'parties.typeFilterLabel' | t">
+        <select
+          appUiSelect
+          [ngModel]="typeFilter()"
+          data-testid="parties-type-filter"
+          (ngModelChange)="onTypeFilter($event)"
+        >
+          <option value="">{{ 'parties.allTypes' | t }}</option>
+          @for (type of partyTypes; track type) {
+            <option [value]="type">{{ typeLabel(type) }}</option>
+          }
+        </select>
+      </app-ui-field>
+
+      <app-ui-field [label]="'parties.statusFilterLabel' | t">
+        <select
+          appUiSelect
+          [ngModel]="statusFilter()"
+          data-testid="parties-status-filter"
+          (ngModelChange)="onStatusFilter($event)"
+        >
+          <option value="1">{{ 'common.active' | t }}</option>
+          <option value="0">{{ 'common.inactive' | t }}</option>
+          <option value="all">{{ 'common.all' | t }}</option>
+        </select>
+      </app-ui-field>
+
+      <button type="button" appUiButton variant="secondary" (click)="loadParties()">
+        {{ 'common.apply' | t }}
+      </button>
+    </div>
+
+    <app-ui-data-table
+      [columnDefs]="columnDefs"
+      [rowData]="rows()"
+      [state]="tableState()"
+      [emptyTitle]="'parties.emptyTitle' | t"
+      [emptyBody]="'parties.emptyBody' | t"
+      [errorTitle]="'parties.errorTitle' | t"
+      [errorBody]="errorText() || ('parties.errorBody' | t)"
+      [noPermissionTitle]="'parties.noPermissionTitle' | t"
+      [noPermissionBody]="'parties.noPermissionBody' | t"
+      (rowSelected)="openEdit($event)"
+      (retry)="loadParties()"
+    />
+  </app-ui-card>
+</section>
+
+<app-ui-dialog
+  [open]="dialogOpen()"
+  [title]="editingParty() ? ('parties.editTitle' | t) : ('parties.createTitle' | t)"
+  size="lg"
+  (closed)="closeDialog()"
+>
+  <form class="pty-form" [formGroup]="form" (ngSubmit)="save()">
+    @if (saveError()) {
+      <app-ui-alert tone="danger" [title]="'parties.saveErrorTitle' | t">
+        {{ saveError() }}
+      </app-ui-alert>
+    }
+
+    <div class="pty-grid">
+      <app-ui-field [label]="'parties.field.code' | t">
+        <input appUiInput formControlName="code" data-testid="party-code-input" />
+      </app-ui-field>
+      <app-ui-field [label]="'parties.field.name' | t" [required]="true">
+        <input appUiInput formControlName="name" data-testid="party-name-input" />
+      </app-ui-field>
+    </div>
+
+    <div class="pty-types">
+      <span class="pty-label">{{ 'parties.field.types' | t }} *</span>
+      <div class="pty-checks">
+        @for (type of partyTypes; track type) {
+          <app-ui-checkbox
+            [label]="typeLabel(type)"
+            [checked]="hasType(type)"
+            [attr.data-testid]="'party-type-' + type"
+            (checkedChange)="toggleType(type, $event)"
+          />
+        }
+      </div>
+    </div>
+
+    <div class="pty-grid">
+      <app-ui-field [label]="'parties.field.mobile' | t">
+        <input appUiInput formControlName="mobile" data-testid="party-mobile-input" />
+      </app-ui-field>
+      <app-ui-field [label]="'parties.field.email' | t">
+        <input appUiInput type="email" formControlName="email" data-testid="party-email-input" />
+      </app-ui-field>
+    </div>
+
+    <div class="pty-grid">
+      <app-ui-field [label]="'parties.field.state' | t">
+        <select appUiSelect formControlName="state_code" data-testid="party-state-select">
+          <option value="">{{ 'parties.field.statePlaceholder' | t }}</option>
+          @for (state of states(); track state.code) {
+            <option [value]="state.code">{{ state.code }} · {{ state.name }}</option>
+          }
+        </select>
+      </app-ui-field>
+      <app-ui-field [label]="'parties.field.gstin' | t">
+        <input appUiInput formControlName="gstin" maxlength="15" data-testid="party-gstin-input" />
+      </app-ui-field>
+    </div>
+
+    <div class="pty-pan-box">
+      <app-ui-field [label]="'parties.field.pan' | t" [hint]="'parties.field.panHint' | t">
+        <input appUiInput formControlName="pan" maxlength="10" data-testid="party-pan-input" />
+      </app-ui-field>
+
+      @if (editingParty(); as current) {
+        @if (current.has_pan) {
+          <div class="pty-pan-stored">
+            <span class="pty-label">{{ 'parties.field.panStored' | t }}:</span>
+            <app-ui-badge tone="neutral" data-testid="party-pan-display">
+              {{ revealedPan() ?? current.pan_masked }}
+            </app-ui-badge>
+            @if (canEdit() && !revealedPan()) {
+              <button
+                type="button"
+                appUiButton
+                variant="secondary"
+                size="sm"
+                [disabled]="revealing()"
+                data-testid="party-reveal-pan-btn"
+                (click)="revealPan()"
+              >
+                {{ 'parties.revealPanBtn' | t }}
+              </button>
+            }
+            @if (canEdit()) {
+              <app-ui-checkbox
+                [label]="'parties.field.clearPan' | t"
+                [checked]="clearPanFlag()"
+                (checkedChange)="clearPanFlag.set($event)"
+              />
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <div class="pty-grid">
+      <app-ui-field [label]="'parties.field.creditMoney' | t">
+        <input appUiInput formControlName="credit_limit_money" data-testid="party-credit-money-input" />
+      </app-ui-field>
+      <app-ui-field [label]="'parties.field.creditFine' | t">
+        <input appUiInput formControlName="credit_limit_fine" data-testid="party-credit-fine-input" />
+      </app-ui-field>
+    </div>
+
+    <app-ui-field [label]="'parties.field.address' | t">
+      <input appUiInput formControlName="address" data-testid="party-address-input" />
+    </app-ui-field>
+
+    <div class="pty-footer">
+      <div>
+        @if (editingParty(); as current) {
+          @if (canEdit()) {
+            <button
+              type="button"
+              appUiButton
+              [variant]="current.is_active ? 'danger' : 'secondary'"
+              [disabled]="saving()"
+              data-testid="party-toggle-active-btn"
+              (click)="toggleActive()"
+            >
+              {{ current.is_active ? ('common.deactivate' | t) : ('common.activate' | t) }}
+            </button>
+          }
+        }
+      </div>
+      <div class="pty-actions">
+        <button type="button" appUiButton variant="ghost" (click)="closeDialog()">
+          {{ 'common.cancel' | t }}
+        </button>
+        @if ((!editingParty() && canCreate()) || (editingParty() && canEdit())) {
+          <button
+            type="submit"
+            appUiButton
+            variant="primary"
+            [disabled]="saving()"
+            data-testid="party-save-btn"
+          >
+            {{ 'common.save' | t }}
+          </button>
+        }
+      </div>
+    </div>
+  </form>
+</app-ui-dialog>

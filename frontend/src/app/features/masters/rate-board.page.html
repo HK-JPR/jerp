@@ -1,0 +1,275 @@
+<section class="rtb-page">
+  <nav class="settings-subnav" [attr.aria-label]="'settings.nav.label' | t">
+    <a class="settings-subnav__link" routerLink="/settings/organization" routerLinkActive="is-active">
+      {{ 'settings.nav.organization' | t }}
+    </a>
+    <a class="settings-subnav__link" routerLink="/settings/access" routerLinkActive="is-active">
+      {{ 'settings.nav.access' | t }}
+    </a>
+    <a
+      *appCan="['masters.metal.view', 'masters.item.view', 'masters.tax.view', 'masters.payment_mode.view']"
+      class="settings-subnav__link"
+      routerLink="/settings/masters"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.masters' | t }}
+    </a>
+    <a *appCan="'masters.party.view'" class="settings-subnav__link" routerLink="/settings/parties" routerLinkActive="is-active">
+      {{ 'settings.nav.parties' | t }}
+    </a>
+    <a *appCan="'masters.rate.view'" class="settings-subnav__link" routerLink="/settings/rates" routerLinkActive="is-active">
+      {{ 'settings.nav.rates' | t }}
+    </a>
+    <a *appCan="'core.setting.view'" class="settings-subnav__link" routerLink="/settings/configuration" routerLinkActive="is-active">
+      {{ 'settings.nav.configuration' | t }}
+    </a>
+    <a *appCan="'core.setting.view'" class="settings-subnav__link" routerLink="/settings/workflows" routerLinkActive="is-active">
+      {{ 'settings.nav.workflows' | t }}
+    </a>
+    <a *appCan="'core.approval.view'" class="settings-subnav__link" routerLink="/settings/approvals" routerLinkActive="is-active">
+      {{ 'settings.nav.approvals' | t }}
+    </a>
+    <a *appCan="'core.audit.view'" class="settings-subnav__link" routerLink="/settings/audit" routerLinkActive="is-active">
+      {{ 'settings.nav.audit' | t }}
+    </a>
+  </nav>
+
+  <app-ui-page-header
+    [eyebrow]="'rates.eyebrow' | t"
+    [title]="'rates.title' | t"
+    [subtitle]="'rates.subtitle' | t"
+  >
+    <div actions class="rtb-actions">
+      <button type="button" appUiButton variant="secondary" (click)="refreshAll()">
+        {{ 'rates.refreshBtn' | t }}
+      </button>
+      @if (canCreate()) {
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          data-testid="publish-rate-btn"
+          (click)="openPublishBlank()"
+        >
+          {{ 'rates.publishBtn' | t }}
+        </button>
+      }
+    </div>
+  </app-ui-page-header>
+
+  @if (!canView()) {
+    <app-ui-card>
+      <app-ui-empty-state
+        [title]="'rates.noPermissionTitle' | t"
+        [description]="'rates.noPermissionBody' | t"
+      />
+    </app-ui-card>
+  } @else {
+    <app-ui-card [title]="'rates.todayTitle' | t">
+      <div class="rtb-controls">
+        <app-ui-field [label]="'rates.locationLabel' | t">
+          <select
+            appUiSelect
+            [ngModel]="selectedLocationId()"
+            data-testid="rates-location-select"
+            (ngModelChange)="onLocationChange($event)"
+          >
+            <option value="">{{ 'rates.companyDefault' | t }}</option>
+            @for (loc of locations(); track loc.id) {
+              <option [value]="loc.id">{{ loc.code }} · {{ loc.name }}</option>
+            }
+          </select>
+        </app-ui-field>
+
+        <app-ui-field [label]="'rates.dateLabel' | t">
+          <input
+            appUiInput
+            type="date"
+            [ngModel]="selectedDate()"
+            data-testid="rates-date-input"
+            (ngModelChange)="onDateChange($event)"
+          />
+        </app-ui-field>
+      </div>
+
+      @if (boardError()) {
+        <app-ui-alert tone="danger" [title]="'rates.errorTitle' | t">
+          {{ boardError() }}
+        </app-ui-alert>
+      } @else {
+        @if (board(); as currentBoard) {
+          @if (!currentBoard.has_all_today_rates) {
+            <app-ui-alert
+              tone="accent"
+              [title]="'rates.missingAlertTitle' | t"
+              data-testid="rates-missing-alert"
+            >
+              {{ 'rates.missingAlertBody' | t }}
+            </app-ui-alert>
+          }
+
+          <div class="rtb-grid">
+            @for (row of currentBoard.rates; track row.purity_id) {
+            <article class="rtb-card" [class.is-missing]="!row.is_today" [attr.data-testid]="'rate-card-' + row.purity_id">
+              <div class="rtb-card__head">
+                <div>
+                  <p class="rtb-card__metal">{{ row.metal_name }}</p>
+                  <h3 class="rtb-card__purity">{{ row.purity_name }}</h3>
+                </div>
+                <app-ui-badge [tone]="sourceTone(row)">
+                  {{ sourceLabel(row) }}
+                </app-ui-badge>
+              </div>
+
+              <div class="rtb-card__values tabular-nums">
+                <div>
+                  <span class="rtb-card__label">{{ 'rates.saleRateLabel' | t }}</span>
+                  <strong class="rtb-card__price">
+                    {{ row.sale_rate ? '₹' + row.sale_rate : '—' }}
+                  </strong>
+                </div>
+                <div>
+                  <span class="rtb-card__label">{{ 'rates.buyRateLabel' | t }}</span>
+                  <strong class="rtb-card__price">
+                    {{ row.buy_rate ? '₹' + row.buy_rate : '—' }}
+                  </strong>
+                </div>
+              </div>
+
+              <div class="rtb-card__foot">
+                @if (!row.is_today) {
+                  <app-ui-badge tone="danger">{{ 'rates.notTodayBadge' | t }}</app-ui-badge>
+                } @else {
+                  <span class="rtb-card__meta">{{ row.purity_percent }}%</span>
+                }
+
+                @if (canCreate()) {
+                  <button
+                    type="button"
+                    appUiButton
+                    variant="secondary"
+                    size="sm"
+                    [attr.data-testid]="'update-rate-' + row.purity_id"
+                    (click)="openPublishForRow(row)"
+                  >
+                    {{ 'rates.quickPublishLabel' | t }}
+                  </button>
+                }
+              </div>
+            </article>
+          }
+          </div>
+        }
+      }
+    </app-ui-card>
+
+    <app-ui-card [title]="'rates.historyTitle' | t">
+      <div class="rtb-controls">
+        <app-ui-field [label]="'rates.filterLocationLabel' | t">
+          <select
+            appUiSelect
+            [ngModel]="historyLocationFilter()"
+            data-testid="rates-history-location-filter"
+            (ngModelChange)="onHistoryLocationChange($event)"
+          >
+            <option value="">{{ 'rates.allLocations' | t }}</option>
+            <option value="company">{{ 'rates.companyDefault' | t }}</option>
+            @for (loc of locations(); track loc.id) {
+              <option [value]="loc.id">{{ loc.code }} · {{ loc.name }}</option>
+            }
+          </select>
+        </app-ui-field>
+
+        <app-ui-field [label]="'rates.filterPurityLabel' | t">
+          <select
+            appUiSelect
+            [ngModel]="historyPurityFilter()"
+            data-testid="rates-history-purity-filter"
+            (ngModelChange)="onHistoryPurityChange($event)"
+          >
+            <option value="">{{ 'rates.allPurities' | t }}</option>
+            @for (opt of purityOptions(); track opt.purity_id) {
+              <option [value]="opt.purity_id">{{ opt.metal_name }} · {{ opt.purity_name }}</option>
+            }
+          </select>
+        </app-ui-field>
+      </div>
+
+      <app-ui-data-table
+        [columnDefs]="columnDefs"
+        [rowData]="history()"
+        [state]="historyTableState()"
+        [emptyTitle]="'rates.emptyTitle' | t"
+        [emptyBody]="'rates.emptyBody' | t"
+        [errorTitle]="'rates.errorTitle' | t"
+        [errorBody]="historyError() || ('rates.errorBody' | t)"
+        [noPermissionTitle]="'rates.noPermissionTitle' | t"
+        [noPermissionBody]="'rates.noPermissionBody' | t"
+        (retry)="loadHistory()"
+      />
+    </app-ui-card>
+  }
+</section>
+
+<app-ui-dialog
+  [open]="dialogOpen()"
+  [title]="'rates.publishTitle' | t"
+  size="md"
+  (closed)="closeDialog()"
+>
+  <form class="rtb-form" [formGroup]="form" (ngSubmit)="publishRate()">
+    <p class="rtb-hint">{{ 'rates.publishHint' | t }}</p>
+
+    @if (saveError()) {
+      <app-ui-alert tone="danger" [title]="'rates.saveErrorTitle' | t">
+        {{ saveError() }}
+      </app-ui-alert>
+    }
+
+    <app-ui-field [label]="'rates.field.purity' | t" [required]="true">
+      <select
+        appUiSelect
+        formControlName="purity_id"
+        data-testid="rate-purity-select"
+        (change)="onDialogPurityChange(form.controls.purity_id.value)"
+      >
+        @for (opt of purityOptions(); track opt.purity_id) {
+          <option [value]="opt.purity_id">{{ opt.metal_name }} · {{ opt.purity_name }}</option>
+        }
+      </select>
+    </app-ui-field>
+
+    <app-ui-field [label]="'rates.field.location' | t">
+      <select appUiSelect formControlName="location_id" data-testid="rate-location-select">
+        <option value="">{{ 'rates.companyDefault' | t }}</option>
+        @for (loc of locations(); track loc.id) {
+          <option [value]="loc.id">{{ loc.code }} · {{ loc.name }}</option>
+        }
+      </select>
+    </app-ui-field>
+
+    <div class="rtb-pair">
+      <app-ui-field [label]="'rates.field.saleRate' | t" [required]="true">
+        <input appUiInput formControlName="sale_rate" data-testid="rate-sale-input" />
+      </app-ui-field>
+      <app-ui-field [label]="'rates.field.buyRate' | t" [required]="true">
+        <input appUiInput formControlName="buy_rate" data-testid="rate-buy-input" />
+      </app-ui-field>
+    </div>
+
+    <div class="rtb-dialog-footer">
+      <button type="button" appUiButton variant="ghost" (click)="closeDialog()">
+        {{ 'common.cancel' | t }}
+      </button>
+      <button
+        type="submit"
+        appUiButton
+        variant="primary"
+        [disabled]="saving()"
+        data-testid="rate-save-btn"
+      >
+        {{ 'rates.publishBtn' | t }}
+      </button>
+    </div>
+  </form>
+</app-ui-dialog>

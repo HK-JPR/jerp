@@ -36,5 +36,6 @@ class DatabaseSeeder extends Seeder
         $this->call(NumberSeriesSeeder::class);
         $this->call(WorkflowDefinitionSeeder::class);
         $this->call(MastersSeeder::class);
+        $this->call(PartiesAndRatesSeeder::class);
     }
 }
