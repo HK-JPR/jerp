@@ -1,0 +1,435 @@
+<section class="cfg-page">
+  <nav class="settings-subnav" [attr.aria-label]="'settings.nav.label' | t">
+    <a class="settings-subnav__link" routerLink="/settings/organization" routerLinkActive="is-active">
+      {{ 'settings.nav.organization' | t }}
+    </a>
+    <a class="settings-subnav__link" routerLink="/settings/access" routerLinkActive="is-active">
+      {{ 'settings.nav.access' | t }}
+    </a>
+    <a
+      *appCan="'core.setting.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/configuration"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.configuration' | t }}
+    </a>
+    <a
+      *appCan="'core.audit.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/audit"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.audit' | t }}
+    </a>
+  </nav>
+
+  <app-ui-page-header
+    [eyebrow]="'config.eyebrow' | t"
+    [title]="'config.title' | t"
+    [subtitle]="'config.subtitle' | t"
+  >
+    <div actions class="cfg-header-actions">
+      <app-ui-badge tone="accent" data-testid="cfg-fy-badge">
+        FY {{ currentFinYear() }}
+      </app-ui-badge>
+      @if (activeTab() === 'series') {
+        <button
+          *appCan="'core.setting.edit'"
+          type="button"
+          appUiButton
+          variant="primary"
+          data-testid="add-series-btn"
+          (click)="openCreateSeries()"
+        >
+          {{ 'config.series.addBtn' | t }}
+        </button>
+      }
+    </div>
+  </app-ui-page-header>
+
+  <app-ui-tabs
+    [tabs]="tabs()"
+    [activeTab]="activeTab()"
+    [ariaLabel]="'config.tabs.aria' | t"
+    (activeTabChange)="onTabChange($event)"
+  />
+
+  @if (activeTab() === 'settings') {
+    <app-ui-card>
+      <form class="cfg-filters" [formGroup]="settingsFilterForm" (ngSubmit)="loadSettings()">
+        <app-ui-field [label]="'config.settings.asOfLabel' | t" forId="cfg-as-of-input">
+          <input
+            id="cfg-as-of-input"
+            appUiInput
+            [compact]="true"
+            type="date"
+            formControlName="as_of"
+            data-testid="cfg-as-of-input"
+          />
+        </app-ui-field>
+
+        <app-ui-field [label]="'config.settings.locationLabel' | t" forId="cfg-location-select">
+          <select
+            id="cfg-location-select"
+            appUiSelect
+            [compact]="true"
+            formControlName="location_id"
+            data-testid="cfg-location-select"
+          >
+            <option value="">{{ 'config.settings.companyDefault' | t }}</option>
+            @for (loc of locations(); track loc.id) {
+              <option [value]="loc.id">{{ loc.code }} — {{ loc.name }}</option>
+            }
+          </select>
+        </app-ui-field>
+
+        <div class="cfg-filter-actions">
+          <button type="submit" appUiButton variant="primary" size="sm" data-testid="cfg-apply-btn">
+            {{ 'config.settings.applyBtn' | t }}
+          </button>
+        </div>
+      </form>
+    </app-ui-card>
+
+    @switch (settingsState()) {
+      @case ('loading') {
+        <app-ui-card>
+          <app-ui-skeleton [rows]="6" />
+        </app-ui-card>
+      }
+      @case ('no-permission') {
+        <app-ui-alert tone="danger" [title]="'states.noPermissionTitle' | t">
+          <p class="cfg-msg">{{ 'config.noPermissionBody' | t }}</p>
+        </app-ui-alert>
+      }
+      @case ('error') {
+        <app-ui-alert tone="danger" [title]="'config.settings.errorTitle' | t">
+          <p class="cfg-msg">{{ 'config.settings.errorBody' | t }}</p>
+          <button actions type="button" appUiButton variant="secondary" size="sm" (click)="loadSettings()">
+            {{ 'states.retry' | t }}
+          </button>
+        </app-ui-alert>
+      }
+      @default {
+        @for (group of groupedSettings(); track group.key) {
+          <app-ui-card>
+            <div class="cfg-group-head">
+              <h3 class="cfg-group-title">{{ group.label }}</h3>
+              <p class="cfg-msg">{{ group.description }}</p>
+            </div>
+            <div class="cfg-list">
+              @for (item of group.items; track item.key) {
+                <div class="cfg-row" [attr.data-testid]="'setting-row-' + item.key">
+                  <div class="cfg-row__info">
+                    <div class="cfg-row__title">
+                      <span>{{ item.label }}</span>
+                      <app-ui-badge [tone]="sourceTone(item.source)">
+                        {{ item.source }}
+                      </app-ui-badge>
+                      @if (item.allow_location_override) {
+                        <app-ui-badge tone="neutral">{{ 'config.settings.perLocation' | t }}</app-ui-badge>
+                      }
+                    </div>
+                    <p class="cfg-row__desc">{{ item.description }}</p>
+                    <p class="cfg-row__meta">
+                      <code>{{ item.key }}</code>
+                      @if (item.effective_from) {
+                        <span> · {{ 'config.settings.effectiveSince' | t }} {{ item.effective_from }}</span>
+                      }
+                    </p>
+                  </div>
+                  <div class="cfg-row__right">
+                    <span class="cfg-row__value tabular-nums" [attr.data-testid]="'setting-val-' + item.key">
+                      {{ formatSettingValue(item) }}
+                    </span>
+                    <button
+                      *appCan="'core.setting.edit'"
+                      type="button"
+                      appUiButton
+                      variant="secondary"
+                      size="sm"
+                      [attr.data-testid]="'edit-setting-' + item.key"
+                      (click)="openEditSetting(item)"
+                    >
+                      {{ 'config.settings.editBtn' | t }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          </app-ui-card>
+        }
+      }
+    }
+  } @else {
+    <app-ui-card>
+      <form class="cfg-filters cfg-filters--three" [formGroup]="seriesFilterForm" (ngSubmit)="loadSeries()">
+        <app-ui-field [label]="'config.series.colDocType' | t" forId="ns-doc-type-filter">
+          <select id="ns-doc-type-filter" appUiSelect [compact]="true" formControlName="doc_type">
+            <option value="">{{ 'config.series.allDocTypes' | t }}</option>
+            @for (dt of docTypes(); track dt.key) {
+              <option [value]="dt.key">{{ dt.label }}</option>
+            }
+          </select>
+        </app-ui-field>
+
+        <app-ui-field [label]="'config.series.colLocation' | t" forId="ns-location-filter">
+          <select id="ns-location-filter" appUiSelect [compact]="true" formControlName="location_id">
+            <option value="">{{ 'config.series.allLocations' | t }}</option>
+            @for (loc of locations(); track loc.id) {
+              <option [value]="loc.id">{{ loc.code }} — {{ loc.name }}</option>
+            }
+          </select>
+        </app-ui-field>
+
+        <app-ui-field [label]="'config.series.colFinYear' | t" forId="ns-fy-filter">
+          <input
+            id="ns-fy-filter"
+            appUiInput
+            [compact]="true"
+            type="text"
+            formControlName="fin_year"
+            placeholder="2026-27"
+          />
+        </app-ui-field>
+
+        <div class="cfg-filter-actions">
+          <button type="submit" appUiButton variant="primary" size="sm">
+            {{ 'config.settings.applyBtn' | t }}
+          </button>
+          <button type="button" appUiButton variant="ghost" size="sm" (click)="resetSeriesFilters()">
+            {{ 'config.series.resetBtn' | t }}
+          </button>
+        </div>
+      </form>
+
+      <app-ui-data-table
+        [state]="seriesState()"
+        [rowData]="seriesList()"
+        [columnDefs]="seriesColumnDefs"
+        [pagination]="true"
+        [pageSize]="25"
+        [emptyTitle]="'config.series.emptyTitle' | t"
+        [emptyBody]="'config.series.emptyBody' | t"
+        [errorTitle]="'config.series.errorTitle' | t"
+        [errorBody]="'config.series.errorBody' | t"
+        [noPermissionBody]="'config.noPermissionBody' | t"
+        (retry)="loadSeries()"
+        (rowSelected)="openEditSeries($event)"
+      />
+    </app-ui-card>
+  }
+
+  <!-- Edit Setting Dialog -->
+  <app-ui-dialog
+    [open]="settingDialogOpen()"
+    [wide]="true"
+    [title]="editingSetting()?.label ?? ''"
+    (openChange)="!$event && closeSettingDialog()"
+  >
+    @if (editingSetting(); as item) {
+      <form class="cfg-dialog-form" [formGroup]="settingForm" (ngSubmit)="saveSetting()">
+        @if (settingError()) {
+          <app-ui-alert tone="danger" [title]="'config.settings.saveErrorTitle' | t">
+            <p class="cfg-msg">{{ settingError() }}</p>
+          </app-ui-alert>
+        }
+
+        <p class="cfg-msg">{{ item.description }}</p>
+
+        @if (item.type === 'boolean') {
+          <app-ui-switch
+            [label]="'config.settings.valueLabel' | t"
+            formControlName="boolValue"
+            testId="setting-edit-bool"
+          />
+        } @else if (item.type === 'enum') {
+          <app-ui-field [label]="'config.settings.valueLabel' | t" forId="setting-edit-enum">
+            <select id="setting-edit-enum" appUiSelect formControlName="stringValue" data-testid="setting-edit-value">
+              @for (opt of item.options ?? []; track opt) {
+                <option [value]="opt">{{ opt }}</option>
+              }
+            </select>
+          </app-ui-field>
+        } @else {
+          <app-ui-field
+            [label]="'config.settings.valueLabel' | t"
+            [hint]="item.unit ? 'Decimal string (' + item.unit + ')' : 'Decimal string'"
+            forId="setting-edit-decimal"
+          >
+            <input
+              id="setting-edit-decimal"
+              appUiInput
+              type="text"
+              formControlName="stringValue"
+              data-testid="setting-edit-value"
+            />
+          </app-ui-field>
+        }
+
+        <div class="cfg-dialog-grid">
+          <app-ui-field [label]="'config.settings.effectiveFromLabel' | t" forId="setting-effective-from">
+            <input
+              id="setting-effective-from"
+              appUiInput
+              type="date"
+              formControlName="effective_from"
+              data-testid="setting-effective-from"
+            />
+          </app-ui-field>
+
+          @if (item.allow_location_override) {
+            <app-ui-field [label]="'config.settings.scopeLabel' | t" forId="setting-location-id">
+              <select id="setting-location-id" appUiSelect formControlName="location_id">
+                <option value="">{{ 'config.settings.companyDefault' | t }}</option>
+                @for (loc of locations(); track loc.id) {
+                  <option [value]="loc.id">{{ loc.code }} — {{ loc.name }}</option>
+                }
+              </select>
+            </app-ui-field>
+          }
+        </div>
+
+        <div class="cfg-history">
+          <h4 class="cfg-history__title">{{ 'config.settings.historyTitle' | t }}</h4>
+          @if (item.history.length === 0) {
+            <p class="cfg-msg">{{ 'config.settings.noHistory' | t }}</p>
+          } @else {
+            <table class="cfg-history__table">
+              <thead>
+                <tr>
+                  <th>{{ 'config.settings.effectiveFromLabel' | t }}</th>
+                  <th>{{ 'config.settings.scopeLabel' | t }}</th>
+                  <th>{{ 'config.settings.valueLabel' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of item.history; track row.id) {
+                  <tr>
+                    <td>{{ row.effective_from }}</td>
+                    <td>{{ row.location_code ? row.location_code + ' — ' + row.location_name : ('config.settings.companyDefault' | t) }}</td>
+                    <td class="tabular-nums">{{ formatHistoryValue(row.value) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+
+        <div class="cfg-dialog-footer">
+          <button type="button" appUiButton variant="ghost" (click)="closeSettingDialog()">
+            {{ 'common.cancel' | t }}
+          </button>
+          <button
+            type="submit"
+            appUiButton
+            variant="primary"
+            [disabled]="savingSetting()"
+            data-testid="setting-save-btn"
+          >
+            {{ 'config.settings.saveBtn' | t }}
+          </button>
+        </div>
+      </form>
+    }
+  </app-ui-dialog>
+
+  <!-- Create/Edit Number Series Dialog -->
+  <app-ui-dialog
+    [open]="seriesDialogOpen()"
+    [title]="(editingSeries() ? 'config.series.editTitle' : 'config.series.createTitle') | t"
+    (openChange)="!$event && closeSeriesDialog()"
+  >
+    <form class="cfg-dialog-form" [formGroup]="seriesForm" (ngSubmit)="saveSeries()">
+      @if (seriesError()) {
+        <app-ui-alert tone="danger" [title]="'config.series.saveErrorTitle' | t">
+          <p class="cfg-msg">{{ seriesError() }}</p>
+          @if (seriesConflict()) {
+            <button
+              actions
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              (click)="reloadSeriesAfterConflict()"
+            >
+              {{ 'config.series.reloadLatest' | t }}
+            </button>
+          }
+        </app-ui-alert>
+      }
+
+      <div class="cfg-dialog-grid">
+        <app-ui-field [label]="'config.series.colDocType' | t" forId="ns-form-doc-type">
+          <select id="ns-form-doc-type" appUiSelect formControlName="doc_type" data-testid="ns-doc-type">
+            @for (dt of docTypes(); track dt.key) {
+              <option [value]="dt.key">{{ dt.label }}</option>
+            }
+          </select>
+        </app-ui-field>
+
+        <app-ui-field [label]="'config.series.colLocation' | t" forId="ns-form-location">
+          <select id="ns-form-location" appUiSelect formControlName="location_id" data-testid="ns-location">
+            @for (loc of locations(); track loc.id) {
+              <option [value]="loc.id">{{ loc.code }} — {{ loc.name }}</option>
+            }
+          </select>
+        </app-ui-field>
+      </div>
+
+      <div class="cfg-dialog-grid">
+        <app-ui-field [label]="'config.series.colFinYear' | t" forId="ns-form-fy">
+          <input id="ns-form-fy" appUiInput type="text" formControlName="fin_year" data-testid="ns-fin-year" />
+        </app-ui-field>
+
+        <app-ui-field [label]="'config.series.colPrefix' | t" forId="ns-form-prefix">
+          <input id="ns-form-prefix" appUiInput type="text" formControlName="prefix" data-testid="ns-prefix" />
+        </app-ui-field>
+      </div>
+
+      <div class="cfg-dialog-grid">
+        <app-ui-field [label]="'config.series.colNext' | t" forId="ns-form-next">
+          <input id="ns-form-next" appUiInput type="number" formControlName="next_number" data-testid="ns-next" />
+        </app-ui-field>
+
+        <app-ui-field [label]="'config.series.colPadding' | t" forId="ns-form-padding">
+          <input id="ns-form-padding" appUiInput type="number" formControlName="padding" data-testid="ns-padding" />
+        </app-ui-field>
+      </div>
+
+      <div class="cfg-preview" [class.is-invalid]="previewExceedsGstLimit()" data-testid="ns-preview-box">
+        <span class="cfg-preview__label">{{ 'config.series.previewLabel' | t }}</span>
+        <strong class="cfg-preview__value tabular-nums">{{ seriesPreview() }}</strong>
+        <span class="cfg-preview__meta">
+          {{ seriesMaxLength() }} chars
+          @if (previewIsGst()) {
+            / max {{ gstMaxLength() }} (GST)
+          }
+        </span>
+      </div>
+
+      @if (previewExceedsGstLimit()) {
+        <app-ui-alert tone="danger" [title]="'config.series.gstCapTitle' | t">
+          <p class="cfg-msg">{{ 'config.series.gstCapBody' | t }}</p>
+        </app-ui-alert>
+      }
+
+      <div class="cfg-dialog-footer">
+        <button type="button" appUiButton variant="ghost" (click)="closeSeriesDialog()">
+          {{ 'common.cancel' | t }}
+        </button>
+        <button
+          *appCan="'core.setting.edit'"
+          type="submit"
+          appUiButton
+          variant="primary"
+          [disabled]="savingSeries() || previewExceedsGstLimit()"
+          data-testid="ns-save-btn"
+        >
+          {{ 'config.series.saveBtn' | t }}
+        </button>
+      </div>
+    </form>
+  </app-ui-dialog>
+</section>

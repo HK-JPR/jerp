@@ -63,11 +63,11 @@ building, and update this file.
 - material_issues / material_receipts are documents with job_card_id
 
 ## Configuration and control
-- settings(key, location_id?, value JSON, effective_from)
+- settings(key, location_id?, location_key generated COALESCE(location_id, 0), value JSON, effective_from)
 - workflow_definitions(doc_type, version, definition JSON, status: draft|published)
 - custom_fields(entity, key, label, type, options, is_required, sort)
 - field_settings(form, field, is_visible, is_required, default_value)
-- number_series(doc_type, location_id, fin_year, prefix, next_number, padding)
+- number_series(doc_type, location_id, fin_year, prefix, next_number, padding, version)
 - posting_rules(event, line_key, account_id)
 - templates(kind: invoice|tag, doc_type?, location_id?, name, version, definition JSON, is_default)
 - approvals(document_id, rule, requested_by, decided_by, decision, note)

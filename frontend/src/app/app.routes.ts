@@ -43,6 +43,12 @@ export const routes: Routes = [
           import('./features/settings/access.page').then((m) => m.AccessPage),
       },
       {
+        path: 'settings/configuration',
+        canActivate: [permissionGuard('core.setting.view')],
+        loadComponent: () =>
+          import('./features/settings/configuration.page').then((m) => m.ConfigurationPage),
+      },
+      {
         path: 'settings/audit',
         canActivate: [permissionGuard('core.audit.view')],
         loadComponent: () =>
