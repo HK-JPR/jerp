@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Core\Access\Http\Controllers\CostFieldRegistryController;
 use App\Modules\Core\Access\Http\Controllers\PermissionRegistryController;
 use App\Modules\Core\Access\Http\Controllers\RoleController;
 use App\Modules\Core\Access\Http\Controllers\UserController;
@@ -61,6 +62,7 @@ Route::middleware(['auth:sanctum', EnforceSessionIdleTimeout::class, BuildScopeC
     Route::post('/departments/{department}/deactivate', [DepartmentController::class, 'deactivate'])->name('api.v1.departments.deactivate');
 
     Route::get('/access/permissions', PermissionRegistryController::class)->name('api.v1.access.permissions');
+    Route::get('/access/cost-fields', CostFieldRegistryController::class)->name('api.v1.access.cost-fields');
 
     Route::get('/roles', [RoleController::class, 'index'])->name('api.v1.roles.index');
     Route::post('/roles', [RoleController::class, 'store'])->name('api.v1.roles.store');
