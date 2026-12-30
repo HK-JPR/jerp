@@ -7,6 +7,14 @@
       {{ 'settings.nav.access' | t }}
     </a>
     <a
+      *appCan="'core.setting.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/configuration"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.configuration' | t }}
+    </a>
+    <a
       *appCan="'core.audit.view'"
       class="settings-subnav__link"
       routerLink="/settings/audit"

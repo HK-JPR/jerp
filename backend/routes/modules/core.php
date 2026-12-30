@@ -16,6 +16,8 @@ use App\Modules\Core\Organization\Http\Controllers\CompanyController;
 use App\Modules\Core\Organization\Http\Controllers\DepartmentController;
 use App\Modules\Core\Organization\Http\Controllers\GstStateController;
 use App\Modules\Core\Organization\Http\Controllers\LocationController;
+use App\Modules\Core\Settings\Http\Controllers\NumberSeriesController;
+use App\Modules\Core\Settings\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', \App\Modules\Core\Http\Controllers\HealthController::class)->name('api.v1.health');
@@ -68,6 +70,14 @@ Route::middleware(['auth:sanctum', EnforceSessionIdleTimeout::class, BuildScopeC
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('api.v1.audit-logs.index');
     Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->name('api.v1.audit-logs.export');
     Route::get('/audit-logs/{auditLog}', [AuditLogController::class, 'show'])->name('api.v1.audit-logs.show');
+
+    Route::get('/settings/effective', [SettingController::class, 'effective'])->name('api.v1.settings.effective');
+    Route::get('/settings', [SettingController::class, 'index'])->name('api.v1.settings.index');
+    Route::put('/settings', [SettingController::class, 'update'])->name('api.v1.settings.update');
+
+    Route::get('/number-series', [NumberSeriesController::class, 'index'])->name('api.v1.number-series.index');
+    Route::post('/number-series', [NumberSeriesController::class, 'store'])->name('api.v1.number-series.store');
+    Route::put('/number-series/{numberSeries}', [NumberSeriesController::class, 'update'])->name('api.v1.number-series.update');
 
     Route::get('/roles', [RoleController::class, 'index'])->name('api.v1.roles.index');
     Route::post('/roles', [RoleController::class, 'store'])->name('api.v1.roles.store');

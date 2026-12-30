@@ -17,6 +17,10 @@ use App\Modules\Core\Organization\Models\Location;
 use App\Modules\Core\Organization\Policies\CompanyPolicy;
 use App\Modules\Core\Organization\Policies\DepartmentPolicy;
 use App\Modules\Core\Organization\Policies\LocationPolicy;
+use App\Modules\Core\Settings\Models\NumberSeries;
+use App\Modules\Core\Settings\Models\Setting;
+use App\Modules\Core\Settings\Policies\NumberSeriesPolicy;
+use App\Modules\Core\Settings\Policies\SettingPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -46,6 +50,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(AuditLog::class, AuditLogPolicy::class);
+        Gate::policy(Setting::class, SettingPolicy::class);
+        Gate::policy(NumberSeries::class, NumberSeriesPolicy::class);
 
         Password::defaults(function (): Password {
             $rule = Password::min((int) config('security.password.min_length', 10));
