@@ -39,14 +39,16 @@ building, and update this file.
   net_wt, fine_wt) cache, rebuildable from movements
 
 ## Documents
-- documents(doc_type, number, doc_date, party_id?, location_id, department_id,
+- documents(doc_type, number?, fin_year?, doc_date, party_id?, location_id, department_id,
   to_location_id?, to_department_id?, status, workflow_version_id, subtotal, discount,
-  taxable, tax_total, round_off, total, rate_snapshot JSON, custom JSON, cancelled_reason, version)
+  taxable, tax_total, round_off, total, rate_snapshot JSON?, custom JSON?, cancelled_reason?,
+  posted_at?, posted_by?, cancelled_at?, cancelled_by?, version)
+  unique(doc_type, fin_year, number)
 - document_lines(document_id, tag_id?, item_id, purity_id, pcs, gross_wt, stone_wt, net_wt,
-  fine_wt, rate, wastage_percent, making_type, making_value, making_amount, metal_amount,
-  stone_amount, other_amount, discount, taxable, tax_rate, cgst, sgst, igst, line_total, huid)
+  fine_wt, rate, wastage_percent, making_type?, making_value, making_amount, metal_amount,
+  stone_amount, other_amount, discount, taxable, tax_rate, cgst, sgst, igst, line_total, huid?)
 - payments(document_id, payment_mode_id, amount, reference, received_at)
-- document_links(from_document_id, to_document_id, relation)
+- document_links(from_document_id, to_document_id, relation) unique together
 
 ## Ledgers
 - accounts(code, name, type: asset|liability|income|expense|equity, parent_id, is_system)
@@ -64,12 +66,14 @@ building, and update this file.
 
 ## Configuration and control
 - settings(key, location_id?, location_key generated COALESCE(location_id, 0), value JSON, effective_from)
-- workflow_definitions(doc_type, version, definition JSON, status: draft|published)
+- workflow_definitions(doc_type, version, definition JSON, status: draft|published, lock_version, published_at?, published_by?)
+  unique(doc_type, version)
 - custom_fields(entity, key, label, type, options, is_required, sort)
 - field_settings(form, field, is_visible, is_required, default_value)
 - number_series(doc_type, location_id, fin_year, prefix, next_number, padding, version)
 - posting_rules(event, line_key, account_id)
 - templates(kind: invoice|tag, doc_type?, location_id?, name, version, definition JSON, is_default)
-- approvals(document_id, rule, requested_by, decided_by, decision, note)
+- approvals(document_id, workflow_version_id, transition_action, target_status, rule JSON, required_role,
+  status: pending|approved|rejected|cancelled, requested_by, requested_at, decided_by?, decided_at?, decision?, note?, version)
 - audit_logs(user_id?, action, entity, entity_id?, location_id?, department_id?, old JSON?, new JSON?, ip?, user_agent?, created_at) insert only
 - import_batches(type, file, status, mapping JSON, errors JSON); idempotency_keys

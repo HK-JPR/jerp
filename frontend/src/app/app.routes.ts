@@ -49,6 +49,18 @@ export const routes: Routes = [
           import('./features/settings/configuration.page').then((m) => m.ConfigurationPage),
       },
       {
+        path: 'settings/workflows',
+        canActivate: [permissionGuard('core.setting.view')],
+        loadComponent: () =>
+          import('./features/settings/workflows.page').then((m) => m.WorkflowsPage),
+      },
+      {
+        path: 'settings/approvals',
+        canActivate: [permissionGuard('core.approval.view')],
+        loadComponent: () =>
+          import('./features/settings/approvals.page').then((m) => m.ApprovalsPage),
+      },
+      {
         path: 'settings/audit',
         canActivate: [permissionGuard('core.audit.view')],
         loadComponent: () =>

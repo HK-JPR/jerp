@@ -11,6 +11,10 @@ use App\Modules\Core\Access\Policies\UserPolicy;
 use App\Modules\Core\Access\Scope\ScopeContextHolder;
 use App\Modules\Core\Audit\Models\AuditLog;
 use App\Modules\Core\Audit\Policies\AuditLogPolicy;
+use App\Modules\Core\Documents\Models\Approval;
+use App\Modules\Core\Documents\Models\WorkflowDefinition;
+use App\Modules\Core\Documents\Policies\ApprovalPolicy;
+use App\Modules\Core\Documents\Policies\WorkflowDefinitionPolicy;
 use App\Modules\Core\Organization\Models\Company;
 use App\Modules\Core\Organization\Models\Department;
 use App\Modules\Core\Organization\Models\Location;
@@ -52,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(AuditLog::class, AuditLogPolicy::class);
         Gate::policy(Setting::class, SettingPolicy::class);
         Gate::policy(NumberSeries::class, NumberSeriesPolicy::class);
+        Gate::policy(WorkflowDefinition::class, WorkflowDefinitionPolicy::class);
+        Gate::policy(Approval::class, ApprovalPolicy::class);
 
         Password::defaults(function (): Password {
             $rule = Password::min((int) config('security.password.min_length', 10));
