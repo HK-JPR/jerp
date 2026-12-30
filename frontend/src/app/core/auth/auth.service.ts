@@ -9,6 +9,7 @@ import {
   LoginPayload,
   LoginResponse,
   MeResponse,
+  ScopeStateResponse,
   TwoFactorChallengePayload,
   TwoFactorEnableResponse,
 } from './auth.model';
@@ -20,6 +21,24 @@ export class AuthService {
 
   me(): Observable<MeResponse> {
     return this.http.get<MeResponse>('/api/v1/auth/me');
+  }
+
+  getMyScopes(): Observable<ScopeStateResponse> {
+    return this.http.get<ScopeStateResponse>('/api/v1/auth/scopes');
+  }
+
+  switchActiveScope(
+    locationId: number | null,
+    departmentId: number | null,
+  ): Observable<ScopeStateResponse> {
+    return this.csrfService.ensureCsrfCookie().pipe(
+      switchMap(() =>
+        this.http.put<ScopeStateResponse>('/api/v1/auth/scope', {
+          location_id: locationId,
+          department_id: departmentId,
+        }),
+      ),
+    );
   }
 
   login(payload: LoginPayload): Observable<LoginResponse> {

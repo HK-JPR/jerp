@@ -5,7 +5,7 @@ Read: 04, 05, 06, 07, 08, 12.
 - [x] P1.02 Login, logout, two-factor, password rules, session timeout
 - [x] P1.03 Company, locations, departments
 - [x] P1.04 Users, roles, permission registry, role grid, permission directive and route guards
-- [ ] P1.05 User scope matrix, ScopeContext, ScopedByArea trait, switcher, tests
+- [x] P1.05 User scope matrix, ScopeContext, ScopedByArea trait, switcher, tests
 - [ ] P1.06 Cost visibility field registry and resources, with tests
 - [ ] P1.07 Audit log
 - [ ] P1.08 Settings with effective dates, number series

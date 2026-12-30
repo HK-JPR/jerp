@@ -4,7 +4,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ColDef, ValueFormatterParams } from 'ag-grid-community';
 
 import { extractApiError } from '../../core/auth/auth.model';
-import { AuthStore } from '../../core/auth/auth.store';
+import { AuthStore, scopeOptionKey } from '../../core/auth/auth.store';
 import { CanDirective } from '../../core/auth/can.directive';
 import { translate, TranslationKey } from '../../core/i18n/en';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -28,6 +28,8 @@ import {
   RoleItem,
   SaveRolePayload,
   SaveUserPayload,
+  SaveUserScopesPayload,
+  UserScopeMatrix,
 } from './data/access.model';
 import { AccessService } from './data/access.service';
 
@@ -91,6 +93,17 @@ export class AccessPage implements OnInit {
   readonly userDialogError = signal<string | null>(null);
   readonly userConflict = signal<boolean>(false);
   readonly userFieldErrors = signal<Readonly<Record<string, readonly string[]>>>({});
+
+  // User scope matrix state (P1.05)
+  readonly scopeDialogOpen = signal<boolean>(false);
+  readonly scopeDialogState = signal<PanelState>('loading');
+  readonly scopeTargetUser = signal<ManagedUserItem | null>(null);
+  readonly scopeMatrix = signal<UserScopeMatrix | null>(null);
+  readonly selectedScopeKeys = signal<readonly string[]>([]);
+  readonly preservedInactiveScopes = signal<readonly { readonly location_id: number; readonly department_id: number }[]>([]);
+  readonly scopeSaving = signal<boolean>(false);
+  readonly scopeError = signal<string | null>(null);
+  readonly scopeConflict = signal<boolean>(false);
 
   // Roles & permission registry state
   readonly rolesState = signal<PanelState>('loading');
@@ -598,5 +611,276 @@ export class AccessPage implements OnInit {
 
   isTab(tab: AccessTabId): boolean {
     return this.activeTab() === tab;
+  }
+
+  // User Scope Matrix handlers (P1.05)
+  canEditUserScope(): boolean {
+    return this.authStore.hasPermission('core.user.edit');
+  }
+
+  scopeDialogTitle(): string {
+    return translate('access.scopes.dialogTitle', {
+      name: this.scopeTargetUser()?.name ?? '',
+    });
+  }
+
+  selectedScopeCountText(): string {
+    return translate('access.scopes.selectedCount', {
+      count: String(this.selectedScopeKeys().length + this.preservedInactiveScopes().length),
+    });
+  }
+
+  inactiveScopeCount(): number {
+    return this.preservedInactiveScopes().length;
+  }
+
+  inactiveScopeWarningText(): string {
+    return translate('access.scopes.inactiveWarning', {
+      count: String(this.preservedInactiveScopes().length),
+    });
+  }
+
+  rowToggleAria(locationName: string): string {
+    return translate('access.scopes.rowToggleAria', { location: locationName });
+  }
+
+  colToggleAria(departmentName: string): string {
+    return translate('access.scopes.colToggleAria', { department: departmentName });
+  }
+
+  async openScopeDialog(user: ManagedUserItem): Promise<void> {
+    this.scopeTargetUser.set(user);
+    this.scopeDialogOpen.set(true);
+    this.scopeError.set(null);
+    this.scopeConflict.set(false);
+    await this.loadScopeMatrix(user.id);
+  }
+
+  closeScopeDialog(): void {
+    this.scopeDialogOpen.set(false);
+    this.scopeTargetUser.set(null);
+    this.scopeMatrix.set(null);
+    this.selectedScopeKeys.set([]);
+    this.preservedInactiveScopes.set([]);
+    this.scopeError.set(null);
+    this.scopeConflict.set(false);
+  }
+
+  async reloadScopeMatrix(): Promise<void> {
+    const target = this.scopeTargetUser();
+    if (!target) {
+      return;
+    }
+    this.scopeError.set(null);
+    this.scopeConflict.set(false);
+    await this.loadScopeMatrix(target.id);
+  }
+
+  hasScopePair(locationId: number, departmentId: number): boolean {
+    return this.selectedScopeKeys().includes(scopeOptionKey(locationId, departmentId));
+  }
+
+  toggleScopePair(locationId: number, departmentId: number, checked: boolean): void {
+    if (!this.canEditUserScope()) {
+      return;
+    }
+    const key = scopeOptionKey(locationId, departmentId);
+    const current = new Set(this.selectedScopeKeys());
+    if (checked) {
+      current.add(key);
+    } else {
+      current.delete(key);
+    }
+    this.selectedScopeKeys.set([...current]);
+  }
+
+  selectAllScopes(): void {
+    const matrix = this.scopeMatrix();
+    if (!matrix || !this.canEditUserScope()) {
+      return;
+    }
+    const keys: string[] = [];
+    for (const loc of matrix.locations) {
+      for (const dept of matrix.departments) {
+        keys.push(scopeOptionKey(loc.id, dept.id));
+      }
+    }
+    this.selectedScopeKeys.set(keys);
+  }
+
+  clearAllScopes(): void {
+    if (!this.canEditUserScope()) {
+      return;
+    }
+    this.selectedScopeKeys.set([]);
+    this.preservedInactiveScopes.set([]);
+  }
+
+  isLocationAllSelected(locationId: number): boolean {
+    const matrix = this.scopeMatrix();
+    if (!matrix || matrix.departments.length === 0) {
+      return false;
+    }
+    return matrix.departments.every((dept) => this.hasScopePair(locationId, dept.id));
+  }
+
+  isLocationPartial(locationId: number): boolean {
+    const matrix = this.scopeMatrix();
+    if (!matrix || matrix.departments.length === 0) {
+      return false;
+    }
+    const count = matrix.departments.filter((dept) => this.hasScopePair(locationId, dept.id)).length;
+    return count > 0 && count < matrix.departments.length;
+  }
+
+  toggleLocationRow(locationId: number, checked: boolean): void {
+    const matrix = this.scopeMatrix();
+    if (!matrix || !this.canEditUserScope()) {
+      return;
+    }
+    const current = new Set(this.selectedScopeKeys());
+    for (const dept of matrix.departments) {
+      const key = scopeOptionKey(locationId, dept.id);
+      if (checked) {
+        current.add(key);
+      } else {
+        current.delete(key);
+      }
+    }
+    this.selectedScopeKeys.set([...current]);
+  }
+
+  isDepartmentAllSelected(departmentId: number): boolean {
+    const matrix = this.scopeMatrix();
+    if (!matrix || matrix.locations.length === 0) {
+      return false;
+    }
+    return matrix.locations.every((loc) => this.hasScopePair(loc.id, departmentId));
+  }
+
+  isDepartmentPartial(departmentId: number): boolean {
+    const matrix = this.scopeMatrix();
+    if (!matrix || matrix.locations.length === 0) {
+      return false;
+    }
+    const count = matrix.locations.filter((loc) => this.hasScopePair(loc.id, departmentId)).length;
+    return count > 0 && count < matrix.locations.length;
+  }
+
+  toggleDepartmentColumn(departmentId: number, checked: boolean): void {
+    const matrix = this.scopeMatrix();
+    if (!matrix || !this.canEditUserScope()) {
+      return;
+    }
+    const current = new Set(this.selectedScopeKeys());
+    for (const loc of matrix.locations) {
+      const key = scopeOptionKey(loc.id, departmentId);
+      if (checked) {
+        current.add(key);
+      } else {
+        current.delete(key);
+      }
+    }
+    this.selectedScopeKeys.set([...current]);
+  }
+
+  async saveScopes(): Promise<void> {
+    const target = this.scopeTargetUser();
+    const matrix = this.scopeMatrix();
+    if (!target || !matrix || !this.canEditUserScope()) {
+      return;
+    }
+
+    const pairs: { location_id: number; department_id: number }[] = [];
+    for (const key of this.selectedScopeKeys()) {
+      const [locStr, deptStr] = key.split(':');
+      pairs.push({
+        location_id: Number(locStr),
+        department_id: Number(deptStr),
+      });
+    }
+    for (const inactive of this.preservedInactiveScopes()) {
+      pairs.push({
+        location_id: inactive.location_id,
+        department_id: inactive.department_id,
+      });
+    }
+
+    const payload: SaveUserScopesPayload = {
+      version: matrix.version,
+      scopes: pairs,
+    };
+
+    this.scopeSaving.set(true);
+    this.scopeError.set(null);
+    this.scopeConflict.set(false);
+
+    try {
+      const response = await this.accessService.updateUserScopes(target.id, payload);
+      this.applyScopeMatrix(response.data);
+      this.toastService.show(
+        translate('access.scopes.savedToast', { name: target.name }),
+        'success',
+      );
+      if (this.authStore.user()?.id === target.id) {
+        await this.authStore.refreshScopes();
+      }
+      await this.loadUsers();
+      this.closeScopeDialog();
+    } catch (error: unknown) {
+      const parsed = extractApiError(error);
+      if (parsed.status === 409) {
+        this.scopeConflict.set(true);
+      }
+      this.scopeError.set(parsed.message);
+    } finally {
+      this.scopeSaving.set(false);
+    }
+  }
+
+  private async loadScopeMatrix(userId: number): Promise<void> {
+    this.scopeDialogState.set('loading');
+    try {
+      const response = await this.accessService.getUserScopes(userId);
+      this.applyScopeMatrix(response.data);
+    } catch (error: unknown) {
+      const parsed = extractApiError(error);
+      if (parsed.status === 403) {
+        this.scopeDialogState.set('no-permission');
+      } else {
+        this.scopeDialogState.set('error');
+        this.scopeError.set(parsed.message);
+      }
+    }
+  }
+
+  private applyScopeMatrix(matrix: UserScopeMatrix): void {
+    this.scopeMatrix.set(matrix);
+
+    const activeLocIds = new Set(matrix.locations.map((loc) => loc.id));
+    const activeDeptIds = new Set(matrix.departments.map((dept) => dept.id));
+
+    const activeKeys: string[] = [];
+    const inactivePairs: { location_id: number; department_id: number }[] = [];
+
+    for (const pair of matrix.scopes) {
+      if (activeLocIds.has(pair.location_id) && activeDeptIds.has(pair.department_id)) {
+        activeKeys.push(scopeOptionKey(pair.location_id, pair.department_id));
+      } else {
+        inactivePairs.push({
+          location_id: pair.location_id,
+          department_id: pair.department_id,
+        });
+      }
+    }
+
+    this.selectedScopeKeys.set(activeKeys);
+    this.preservedInactiveScopes.set(inactivePairs);
+
+    if (matrix.locations.length === 0 || matrix.departments.length === 0) {
+      this.scopeDialogState.set('empty');
+    } else {
+      this.scopeDialogState.set('ready');
+    }
   }
 }

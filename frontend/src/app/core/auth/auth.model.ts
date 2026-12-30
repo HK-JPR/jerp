@@ -18,6 +18,27 @@ export interface AuthSessionInfo {
   readonly idle_timeout_minutes: number;
 }
 
+export interface UserScopeOption {
+  readonly location_id: number;
+  readonly location_code: string;
+  readonly location_name: string;
+  readonly state_code: string;
+  readonly department_id: number;
+  readonly department_code: string;
+  readonly department_name: string;
+  readonly is_general: boolean;
+  readonly label: string;
+}
+
+export interface AuthScopeState {
+  readonly scopes: readonly UserScopeOption[];
+  readonly active_scope: UserScopeOption | null;
+}
+
+export interface ScopeStateResponse {
+  readonly data: AuthScopeState;
+}
+
 export interface LoginPayload {
   readonly email: string;
   readonly password: string;
@@ -29,6 +50,7 @@ export interface LoginResponse {
     readonly two_factor: boolean;
     readonly user: AuthUser | null;
     readonly session: AuthSessionInfo | null;
+    readonly scope?: AuthScopeState | null;
   };
 }
 
@@ -41,6 +63,7 @@ export interface MeResponse {
   readonly data: {
     readonly user: AuthUser;
     readonly session: AuthSessionInfo;
+    readonly scope?: AuthScopeState | null;
   };
 }
 

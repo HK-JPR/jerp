@@ -676,6 +676,30 @@ export const EN_MESSAGES = {
   'access.action.print': 'Print',
   'access.action.export': 'Export',
   'access.action.import': 'Import',
+
+  // User Scope Matrix & Switcher (P1.05)
+  'scope.allAssigned': 'All assigned areas ({{count}})',
+  'scope.noneAssigned': 'No assigned locations',
+  'scope.switchedToast': 'Active area switched to {{label}}.',
+  'scope.switchedAllToast': 'Viewing all assigned areas.',
+  'scope.switchErrorToast': 'Unable to switch active location and department.',
+  'access.scopes.manageBtn': 'Manage Scope',
+  'access.scopes.dialogTitle': 'Location & Department Scope: {{name}}',
+  'access.scopes.dialogSubtitle': 'Users can only view and post records inside their checked location and department pairs.',
+  'access.scopes.selectAll': 'Select All',
+  'access.scopes.clearAll': 'Clear All',
+  'access.scopes.selectedCount': '{{count}} pair(s) assigned',
+  'access.scopes.locationCol': 'Location',
+  'access.scopes.saveBtn': 'Save Scope',
+  'access.scopes.savedToast': 'Scope updated for "{{name}}".',
+  'access.scopes.emptyTitle': 'No active locations or departments',
+  'access.scopes.emptyBody': 'Create at least one active location and department in Organization Settings first.',
+  'access.scopes.errorTitle': 'Unable to load scope matrix',
+  'access.scopes.errorBody': 'Failed to fetch assigned location and department pairs from the server.',
+  'access.scopes.inactiveWarning': '{{count}} existing assignment(s) point to an inactive location or department. Saving preserves or lets you clear them.',
+  'access.scopes.readOnlyHint': 'You have view-only access. Editing requires core.user.edit permission.',
+  'access.scopes.rowToggleAria': 'Toggle all departments for {{location}}',
+  'access.scopes.colToggleAria': 'Toggle all locations for {{department}}',
 } as const;
 
 export type TranslationKey = keyof typeof EN_MESSAGES;

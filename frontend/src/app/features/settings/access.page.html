@@ -116,6 +116,17 @@
           </div>
           <div class="access-selection-bar__actions">
             <button
+              *appCan="'core.user.view'"
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              data-testid="manage-scope-btn"
+              (click)="openScopeDialog(usr)"
+            >
+              {{ 'access.scopes.manageBtn' | t }}
+            </button>
+            <button
               *appCan="'core.user.edit'"
               type="button"
               appUiButton
@@ -511,5 +522,184 @@
     >
       {{ (userSaving() ? 'org.saving' : 'org.save') | t }}
     </button>
+  </div>
+</app-ui-dialog>
+
+<!-- USER SCOPE MATRIX DIALOG -->
+<app-ui-dialog
+  [open]="scopeDialogOpen()"
+  [wide]="true"
+  [title]="scopeDialogTitle()"
+  (closed)="closeScopeDialog()"
+>
+  <p class="access-hint">{{ 'access.scopes.dialogSubtitle' | t }}</p>
+
+  @if (!canEditUserScope()) {
+    <app-ui-alert tone="neutral" [title]="'org.noPermissionTitle' | t">
+      <p class="access-msg">{{ 'access.scopes.readOnlyHint' | t }}</p>
+    </app-ui-alert>
+  }
+
+  @if (scopeConflict()) {
+    <app-ui-alert tone="danger" [title]="'org.conflictTitle' | t">
+      <p class="access-msg">{{ 'org.conflictBody' | t }}</p>
+      <button actions type="button" appUiButton variant="secondary" size="sm" (click)="reloadScopeMatrix()">
+        {{ 'org.reloadLatest' | t }}
+      </button>
+    </app-ui-alert>
+  } @else if (scopeError()) {
+    <app-ui-alert tone="danger" [title]="'access.scopes.errorTitle' | t">
+      <p class="access-msg">{{ scopeError() }}</p>
+    </app-ui-alert>
+  }
+
+  @switch (scopeDialogState()) {
+    @case ('loading') {
+      <app-ui-skeleton [rows]="5" [ariaLabel]="'states.loadingLabel' | t" />
+    }
+    @case ('no-permission') {
+      <app-ui-alert tone="danger" [title]="'org.noPermissionTitle' | t">
+        <p class="access-msg">{{ 'org.noPermissionBody' | t }}</p>
+      </app-ui-alert>
+    }
+    @case ('error') {
+      <app-ui-alert tone="danger" [title]="'access.scopes.errorTitle' | t">
+        <p class="access-msg">{{ 'access.scopes.errorBody' | t }}</p>
+        <button actions type="button" appUiButton variant="secondary" size="sm" (click)="reloadScopeMatrix()">
+          {{ 'org.retry' | t }}
+        </button>
+      </app-ui-alert>
+    }
+    @case ('empty') {
+      <app-ui-alert tone="neutral" [title]="'access.scopes.emptyTitle' | t">
+        <p class="access-msg">{{ 'access.scopes.emptyBody' | t }}</p>
+      </app-ui-alert>
+    }
+    @default {
+      @if (inactiveScopeCount() > 0) {
+        <app-ui-alert tone="neutral" [title]="'org.statusInactive' | t">
+          <p class="access-msg" data-testid="scope-inactive-warning">{{ inactiveScopeWarningText() }}</p>
+        </app-ui-alert>
+      }
+
+      @if (scopeMatrix(); as matrix) {
+        <div class="scope-matrix-toolbar">
+          <div class="access-selection-bar__info">
+            <app-ui-badge tone="accent" data-testid="scope-selected-count">
+              {{ selectedScopeCountText() }}
+            </app-ui-badge>
+            <app-ui-badge tone="neutral">{{ versionText(matrix.version) }}</app-ui-badge>
+          </div>
+          @if (canEditUserScope()) {
+            <div class="scope-matrix-actions">
+              <button
+                type="button"
+                appUiButton
+                variant="secondary"
+                size="sm"
+                data-testid="scope-select-all-btn"
+                (click)="selectAllScopes()"
+              >
+                {{ 'access.scopes.selectAll' | t }}
+              </button>
+              <button
+                type="button"
+                appUiButton
+                variant="ghost"
+                size="sm"
+                data-testid="scope-clear-all-btn"
+                (click)="clearAllScopes()"
+              >
+                {{ 'access.scopes.clearAll' | t }}
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="scope-matrix-wrap">
+          <table class="scope-matrix-table" data-testid="scope-matrix-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'access.scopes.locationCol' | t }}</th>
+                @for (dept of matrix.departments; track dept.id) {
+                  <th scope="col">
+                    <div class="scope-matrix-col-header">
+                      <span>{{ dept.name }}</span>
+                      <span class="scope-matrix-code">{{ dept.code }}</span>
+                      @if (canEditUserScope()) {
+                        <span class="scope-matrix-cell-center scope-matrix-header-toggle">
+                          <app-ui-checkbox
+                            label=""
+                            [ariaLabel]="colToggleAria(dept.name)"
+                            [checked]="isDepartmentAllSelected(dept.id)"
+                            [indeterminate]="isDepartmentPartial(dept.id)"
+                            [testId]="'scope-col-toggle-' + dept.code"
+                            (checkedChange)="toggleDepartmentColumn(dept.id, $event)"
+                          />
+                        </span>
+                      }
+                    </div>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (loc of matrix.locations; track loc.id) {
+                <tr>
+                  <th scope="row">
+                    <div class="scope-matrix-row-header">
+                      <span>{{ loc.name }}</span>
+                      <span class="scope-matrix-code">{{ loc.code }}</span>
+                      @if (canEditUserScope()) {
+                        <app-ui-checkbox
+                          [label]="loc.code"
+                          [ariaLabel]="rowToggleAria(loc.name)"
+                          [checked]="isLocationAllSelected(loc.id)"
+                          [indeterminate]="isLocationPartial(loc.id)"
+                          [testId]="'scope-row-toggle-' + loc.code"
+                          (checkedChange)="toggleLocationRow(loc.id, $event)"
+                        />
+                      }
+                    </div>
+                  </th>
+                  @for (dept of matrix.departments; track dept.id) {
+                    <td>
+                      <span class="scope-matrix-cell-center">
+                        <app-ui-checkbox
+                          label=""
+                          [ariaLabel]="loc.name + ' · ' + dept.name"
+                          [checked]="hasScopePair(loc.id, dept.id)"
+                          [disabled]="!canEditUserScope() || scopeSaving()"
+                          [testId]="'scope-cell-' + loc.code + '-' + dept.code"
+                          (checkedChange)="toggleScopePair(loc.id, dept.id, $event)"
+                        />
+                      </span>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+
+  <div footer>
+    <button type="button" appUiButton variant="ghost" (click)="closeScopeDialog()">
+      {{ 'org.cancel' | t }}
+    </button>
+    @if (canEditUserScope() && scopeDialogState() === 'ready') {
+      <button
+        type="button"
+        appUiButton
+        variant="primary"
+        [disabled]="scopeSaving() || scopeConflict()"
+        data-testid="scope-save-btn"
+        (click)="saveScopes()"
+      >
+        {{ (scopeSaving() ? 'org.saving' : 'access.scopes.saveBtn') | t }}
+      </button>
+    }
   </div>
 </app-ui-dialog>

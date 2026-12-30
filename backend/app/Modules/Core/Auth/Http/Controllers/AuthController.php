@@ -6,6 +6,7 @@ namespace App\Modules\Core\Auth\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Core\Access\Services\UserScopeService;
 use App\Modules\Core\Auth\Http\Requests\ChangePasswordRequest;
 use App\Modules\Core\Auth\Http\Requests\LoginRequest;
 use App\Modules\Core\Auth\Http\Requests\TwoFactorChallengeRequest;
@@ -19,6 +20,7 @@ final class AuthController extends Controller
 {
     public function __construct(
         private readonly AuthService $authService,
+        private readonly UserScopeService $userScopeService,
     ) {
     }
 
@@ -37,6 +39,7 @@ final class AuthController extends Controller
                     'two_factor' => true,
                     'user' => null,
                     'session' => null,
+                    'scope' => null,
                 ],
             ]);
         }
@@ -49,6 +52,7 @@ final class AuthController extends Controller
                 'two_factor' => false,
                 'user' => new AuthUserResource($user),
                 'session' => $this->sessionPayload(),
+                'scope' => $this->userScopeService->switcherPayload($request, $user),
             ],
         ]);
     }
@@ -65,6 +69,7 @@ final class AuthController extends Controller
                 'two_factor' => false,
                 'user' => new AuthUserResource($user),
                 'session' => $this->sessionPayload(),
+                'scope' => $this->userScopeService->switcherPayload($request, $user),
             ],
         ]);
     }
@@ -78,6 +83,7 @@ final class AuthController extends Controller
             'data' => [
                 'user' => new AuthUserResource($user),
                 'session' => $this->sessionPayload(),
+                'scope' => $this->userScopeService->switcherPayload($request, $user),
             ],
         ]);
     }

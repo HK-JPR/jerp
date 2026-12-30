@@ -59,4 +59,35 @@ describe('AccessService', () => {
     usersReq.flush({ data: [], meta: { current_page: 1, per_page: 25, total: 0, last_page: 1 } });
     await usersPromise;
   });
+
+  it('fetches and updates a user scope matrix', async () => {
+    const getPromise = service.getUserScopes(12);
+    const getReq = httpTesting.expectOne('/api/v1/users/12/scopes');
+    expect(getReq.request.method).toBe('GET');
+    getReq.flush({
+      data: { user_id: 12, version: 2, locations: [], departments: [], scopes: [] },
+    });
+    await getPromise;
+
+    const putPromise = service.updateUserScopes(12, {
+      version: 2,
+      scopes: [{ location_id: 1, department_id: 3 }],
+    });
+    const putReq = httpTesting.expectOne('/api/v1/users/12/scopes');
+    expect(putReq.request.method).toBe('PUT');
+    expect(putReq.request.body).toEqual({
+      version: 2,
+      scopes: [{ location_id: 1, department_id: 3 }],
+    });
+    putReq.flush({
+      data: {
+        user_id: 12,
+        version: 3,
+        locations: [],
+        departments: [],
+        scopes: [{ location_id: 1, department_id: 3, is_active: true }],
+      },
+    });
+    await putPromise;
+  });
 });
