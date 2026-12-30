@@ -34,5 +34,6 @@ class DatabaseSeeder extends Seeder
         $this->call(OrganizationSeeder::class);
         $this->call(UserScopeSeeder::class);
         $this->call(NumberSeriesSeeder::class);
+        $this->call(WorkflowDefinitionSeeder::class);
     }
 }

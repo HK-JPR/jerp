@@ -44,6 +44,7 @@ final class PermissionRegistry
                 ['key' => 'core.user', 'label' => 'Users', 'actions' => ['view', 'create', 'edit']],
                 ['key' => 'core.role', 'label' => 'Roles & Permissions', 'actions' => ['view', 'create', 'edit', 'cancel']],
                 ['key' => 'core.setting', 'label' => 'Settings', 'actions' => ['view', 'edit']],
+                ['key' => 'core.approval', 'label' => 'Approvals Inbox', 'actions' => ['view']],
                 ['key' => 'core.audit', 'label' => 'Audit Log', 'actions' => ['view', 'export']],
             ],
         ],
@@ -237,7 +238,7 @@ final class PermissionRegistry
                 'is_system' => false,
                 'max_discount_percent' => '10.00',
                 'permissions' => [
-                    'core.location.view', 'core.department.view', 'core.user.view',
+                    'core.location.view', 'core.department.view', 'core.user.view', 'core.approval.view',
                     'masters.metal.view', 'masters.item.view', 'masters.party.view', 'masters.party.create', 'masters.party.edit',
                     'masters.rate.view', 'masters.rate.create', 'masters.rate.edit',
                     'inventory.tag.view', 'inventory.tag.create', 'inventory.tag.edit', 'inventory.tag.print', 'inventory.tag.export',
@@ -295,6 +296,7 @@ final class PermissionRegistry
                 'is_system' => false,
                 'max_discount_percent' => null,
                 'permissions' => [
+                    'core.approval.view',
                     'masters.metal.view', 'masters.item.view', 'masters.party.view', 'masters.rate.view',
                     'inventory.tag.view', 'inventory.tag.create', 'inventory.tag.print',
                     'inventory.transfer.view', 'inventory.transfer.create', 'inventory.transfer.print',
@@ -308,7 +310,7 @@ final class PermissionRegistry
                 'is_system' => false,
                 'max_discount_percent' => null,
                 'permissions' => [
-                    'core.company.view', 'core.location.view', 'core.department.view',
+                    'core.company.view', 'core.location.view', 'core.department.view', 'core.approval.view',
                     'masters.party.view', 'masters.party.create', 'masters.party.edit', 'masters.rate.view',
                     'purchase.order.view', 'purchase.bill.view', 'purchase.bill.create', 'purchase.bill.edit', 'purchase.bill.print', 'purchase.bill.export',
                     'sales.invoice.view', 'sales.invoice.export', 'sales.return.view',

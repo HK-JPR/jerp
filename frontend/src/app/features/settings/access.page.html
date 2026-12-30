@@ -23,6 +23,22 @@
       {{ 'settings.nav.configuration' | t }}
     </a>
     <a
+      *appCan="'core.setting.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/workflows"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.workflows' | t }}
+    </a>
+    <a
+      *appCan="'core.approval.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/approvals"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.approvals' | t }}
+    </a>
+    <a
       *appCan="'core.audit.view'"
       class="settings-subnav__link"
       routerLink="/settings/audit"

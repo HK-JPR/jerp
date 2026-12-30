@@ -12,6 +12,8 @@ use App\Modules\Core\Audit\Http\Controllers\AuditLogController;
 use App\Modules\Core\Auth\Http\Controllers\AuthController;
 use App\Modules\Core\Auth\Http\Controllers\TwoFactorController;
 use App\Modules\Core\Auth\Http\Middleware\EnforceSessionIdleTimeout;
+use App\Modules\Core\Documents\Http\Controllers\ApprovalController;
+use App\Modules\Core\Documents\Http\Controllers\WorkflowController;
 use App\Modules\Core\Organization\Http\Controllers\CompanyController;
 use App\Modules\Core\Organization\Http\Controllers\DepartmentController;
 use App\Modules\Core\Organization\Http\Controllers\GstStateController;
@@ -78,6 +80,19 @@ Route::middleware(['auth:sanctum', EnforceSessionIdleTimeout::class, BuildScopeC
     Route::get('/number-series', [NumberSeriesController::class, 'index'])->name('api.v1.number-series.index');
     Route::post('/number-series', [NumberSeriesController::class, 'store'])->name('api.v1.number-series.store');
     Route::put('/number-series/{numberSeries}', [NumberSeriesController::class, 'update'])->name('api.v1.number-series.update');
+
+    Route::get('/workflows/registry', [WorkflowController::class, 'registry'])->name('api.v1.workflows.registry');
+    Route::get('/workflows', [WorkflowController::class, 'index'])->name('api.v1.workflows.index');
+    Route::post('/workflows', [WorkflowController::class, 'store'])->name('api.v1.workflows.store');
+    Route::get('/workflows/{workflow}', [WorkflowController::class, 'show'])->name('api.v1.workflows.show');
+    Route::put('/workflows/{workflow}', [WorkflowController::class, 'update'])->name('api.v1.workflows.update');
+    Route::post('/workflows/{workflow}/publish', [WorkflowController::class, 'publish'])->name('api.v1.workflows.publish');
+    Route::post('/workflows/{workflow}/clone', [WorkflowController::class, 'clone'])->name('api.v1.workflows.clone');
+
+    Route::get('/approvals', [ApprovalController::class, 'index'])->name('api.v1.approvals.index');
+    Route::get('/approvals/{approval}', [ApprovalController::class, 'show'])->name('api.v1.approvals.show');
+    Route::post('/approvals/{approval}/approve', [ApprovalController::class, 'approve'])->name('api.v1.approvals.approve');
+    Route::post('/approvals/{approval}/reject', [ApprovalController::class, 'reject'])->name('api.v1.approvals.reject');
 
     Route::get('/roles', [RoleController::class, 'index'])->name('api.v1.roles.index');
     Route::post('/roles', [RoleController::class, 'store'])->name('api.v1.roles.store');

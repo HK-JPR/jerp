@@ -13,9 +13,9 @@ use Illuminate\Database\Eloquent\Builder;
  * Models using this trait must have `location_id` and `department_id` columns
  * (or override getScopeLocationColumn() / getScopeDepartmentColumn()).
  *
- * Exercised by Pest feature tests; first production models adopt it in Phase 2 (Inventory).
+ * First adopted by Core\Documents\Models\Document (P1.09).
  */
-trait ScopedByArea // @phpstan-ignore trait.unused
+trait ScopedByArea
 {
     public static function bootScopedByArea(): void
     {

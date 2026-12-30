@@ -1,0 +1,389 @@
+<section class="wf-page">
+  <nav class="settings-subnav" [attr.aria-label]="'settings.nav.label' | t">
+    <a class="settings-subnav__link" routerLink="/settings/organization" routerLinkActive="is-active">
+      {{ 'settings.nav.organization' | t }}
+    </a>
+    <a class="settings-subnav__link" routerLink="/settings/access" routerLinkActive="is-active">
+      {{ 'settings.nav.access' | t }}
+    </a>
+    <a
+      *appCan="'core.setting.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/configuration"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.configuration' | t }}
+    </a>
+    <a
+      *appCan="'core.setting.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/workflows"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.workflows' | t }}
+    </a>
+    <a
+      *appCan="'core.approval.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/approvals"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.approvals' | t }}
+    </a>
+    <a
+      *appCan="'core.audit.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/audit"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.audit' | t }}
+    </a>
+  </nav>
+
+  <app-ui-page-header
+    [eyebrow]="'workflows.eyebrow' | t"
+    [title]="'workflows.title' | t"
+    [subtitle]="'workflows.subtitle' | t"
+  >
+    <div actions class="wf-header-actions">
+      <button
+        *appCan="'core.setting.edit'"
+        type="button"
+        appUiButton
+        variant="primary"
+        data-testid="add-workflow-btn"
+        (click)="openCreateDraft()"
+      >
+        {{ 'workflows.addBtn' | t }}
+      </button>
+    </div>
+  </app-ui-page-header>
+
+  @if (tableState() === 'no-permission') {
+    <app-ui-alert tone="danger" [title]="'states.noPermissionTitle' | t">
+      {{ 'workflows.noPermissionBody' | t }}
+    </app-ui-alert>
+  } @else {
+    <app-ui-card>
+      <form class="wf-filters" [formGroup]="filterForm" (ngSubmit)="loadWorkflows()">
+        <app-ui-field [label]="'workflows.docTypeFilter' | t" forId="wf-filter-doctype">
+          <select id="wf-filter-doctype" appUiInput formControlName="doc_type">
+            <option value="">{{ 'workflows.allDocTypes' | t }}</option>
+            @for (dt of registry()?.doc_types ?? []; track dt.key) {
+              <option [value]="dt.key">{{ dt.label }}</option>
+            }
+          </select>
+        </app-ui-field>
+        <app-ui-field [label]="'workflows.statusFilter' | t" forId="wf-filter-status">
+          <select id="wf-filter-status" appUiInput formControlName="status">
+            <option value="">{{ 'workflows.allStatuses' | t }}</option>
+            <option value="draft">{{ 'workflows.statusDraft' | t }}</option>
+            <option value="published">{{ 'workflows.statusPublished' | t }}</option>
+          </select>
+        </app-ui-field>
+        <div class="wf-filter-actions">
+          <button type="submit" appUiButton variant="secondary">
+            {{ 'workflows.applyBtn' | t }}
+          </button>
+          <button type="button" appUiButton variant="ghost" (click)="resetFilters()">
+            {{ 'workflows.resetBtn' | t }}
+          </button>
+        </div>
+      </form>
+
+      <app-ui-data-table
+        [rowData]="rows()"
+        [columnDefs]="columnDefs"
+        [state]="tableState()"
+        [emptyTitle]="'workflows.emptyTitle' | t"
+        [emptyBody]="'workflows.emptyBody' | t"
+        [errorTitle]="'workflows.errorTitle' | t"
+        [errorBody]="'workflows.errorBody' | t"
+        (rowSelected)="openWorkflow($event)"
+        (retry)="loadWorkflows()"
+      />
+    </app-ui-card>
+  }
+
+  <app-ui-dialog
+    [open]="dialogOpen()"
+    [title]="dialogTitle()"
+    [wide]="true"
+    (closed)="closeDialog()"
+  >
+    <div class="wf-dialog-body">
+      @if (editingItem()?.status === 'published') {
+        <app-ui-alert tone="accent" [title]="'workflows.statusPublished' | t">
+          {{ 'workflows.publishedLockedHint' | t }}
+        </app-ui-alert>
+      }
+
+      @if (dialogError()) {
+        <app-ui-alert tone="danger" [title]="'workflows.saveErrorTitle' | t">
+          {{ dialogError() }}
+          @if (dialogConflict()) {
+            <button type="button" appUiButton variant="ghost" size="sm" (click)="reloadLatest()">
+              {{ 'workflows.reloadLatest' | t }}
+            </button>
+          }
+        </app-ui-alert>
+      }
+
+      <div class="wf-meta-grid">
+        <app-ui-field [label]="'workflows.docTypeLabel' | t" forId="wf-doc-type">
+          <select
+            id="wf-doc-type"
+            appUiInput
+            [ngModel]="draftDocType()"
+            [disabled]="editingItem() !== null || isReadOnly()"
+            (ngModelChange)="onDocTypeChange($event)"
+          >
+            @for (dt of registry()?.doc_types ?? []; track dt.key) {
+              <option [value]="dt.key">{{ dt.label }}</option>
+            }
+          </select>
+        </app-ui-field>
+
+        <app-ui-field [label]="'workflows.statusesLabel' | t" forId="wf-statuses">
+          <input
+            id="wf-statuses"
+            appUiInput
+            [ngModel]="statusesText()"
+            [disabled]="isReadOnly()"
+            (ngModelChange)="statusesText.set($event)"
+          />
+        </app-ui-field>
+      </div>
+
+      <div class="wf-required-effects">
+        <span class="wf-label">{{ 'workflows.requiredEffectsLabel' | t }}</span>
+        <div class="wf-badge-row">
+          @for (eff of activeDocSpec()?.required_post_effects ?? []; track eff) {
+            <app-ui-badge tone="accent">{{ eff }}</app-ui-badge>
+          } @empty {
+            <app-ui-badge tone="neutral">{{ 'workflows.noEffectsRequired' | t }}</app-ui-badge>
+          }
+        </div>
+      </div>
+
+      <div class="wf-section-head">
+        <h3 class="wf-section-title">{{ 'workflows.transitionsTitle' | t }}</h3>
+        @if (!isReadOnly()) {
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="addTransition()">
+            {{ 'workflows.addTransitionBtn' | t }}
+          </button>
+        }
+      </div>
+
+      @for (t of transitions(); track $index; let ti = $index) {
+        <div class="wf-transition-card">
+          <div class="wf-transition-grid">
+            <app-ui-field [label]="'workflows.fromLabel' | t" [forId]="'wf-from-' + ti">
+              <input
+                [id]="'wf-from-' + ti"
+                appUiInput
+                [ngModel]="t.from"
+                [disabled]="isReadOnly()"
+                (ngModelChange)="updateTransitionField(ti, { from: $event })"
+              />
+            </app-ui-field>
+            <app-ui-field [label]="'workflows.toLabel' | t" [forId]="'wf-to-' + ti">
+              <input
+                [id]="'wf-to-' + ti"
+                appUiInput
+                [ngModel]="t.to"
+                [disabled]="isReadOnly()"
+                (ngModelChange)="updateTransitionField(ti, { to: $event })"
+              />
+            </app-ui-field>
+            <app-ui-field [label]="'workflows.actionLabel' | t" [forId]="'wf-action-' + ti">
+              <input
+                [id]="'wf-action-' + ti"
+                appUiInput
+                [ngModel]="t.action"
+                [disabled]="isReadOnly()"
+                (ngModelChange)="updateTransitionField(ti, { action: $event })"
+              />
+            </app-ui-field>
+            <app-ui-field [label]="'workflows.permissionLabel' | t" [forId]="'wf-perm-' + ti">
+              <select
+                [id]="'wf-perm-' + ti"
+                appUiInput
+                [ngModel]="t.permission"
+                [disabled]="isReadOnly()"
+                (ngModelChange)="updateTransitionField(ti, { permission: $event })"
+              >
+                @for (perm of registry()?.permissions ?? []; track perm) {
+                  <option [value]="perm">{{ perm }}</option>
+                }
+              </select>
+            </app-ui-field>
+          </div>
+
+          <div class="wf-effects-wrap">
+            <span class="wf-label">{{ 'workflows.effectsLabel' | t }}</span>
+            <div class="wf-checkbox-row">
+              @for (eff of registry()?.effects ?? []; track eff) {
+                <app-ui-checkbox
+                  [label]="eff"
+                  [ngModel]="t.effects.includes(eff)"
+                  [disabled]="isReadOnly() || isEffectLockedForTransition(t, eff)"
+                  (ngModelChange)="toggleEffect(ti, eff, $event)"
+                />
+              }
+            </div>
+          </div>
+
+          <div class="wf-approval-box">
+            <div class="wf-approval-head">
+              <app-ui-checkbox
+                [label]="'workflows.approvalToggleLabel' | t"
+                [ngModel]="t.hasApproval"
+                [disabled]="isReadOnly()"
+                (ngModelChange)="toggleApproval(ti, $event)"
+              />
+              @if (!isReadOnly() && transitions().length > 1) {
+                <button type="button" appUiButton variant="ghost" size="sm" (click)="removeTransition(ti)">
+                  {{ 'workflows.removeTransitionBtn' | t }}
+                </button>
+              }
+            </div>
+
+            @if (t.hasApproval) {
+              <div class="wf-meta-grid">
+                <app-ui-field [label]="'workflows.approvalRoleLabel' | t" [forId]="'wf-role-' + ti">
+                  <select
+                    [id]="'wf-role-' + ti"
+                    appUiInput
+                    [ngModel]="t.approvalRole"
+                    [disabled]="isReadOnly()"
+                    (ngModelChange)="updateTransitionField(ti, { approvalRole: $event })"
+                  >
+                    @for (role of registry()?.roles ?? []; track role) {
+                      <option [value]="role">{{ role }}</option>
+                    }
+                  </select>
+                </app-ui-field>
+                <app-ui-field [label]="'workflows.notifyLabel' | t" [forId]="'wf-notify-' + ti">
+                  <input
+                    [id]="'wf-notify-' + ti"
+                    appUiInput
+                    [ngModel]="t.notifyText"
+                    [disabled]="isReadOnly()"
+                    (ngModelChange)="updateTransitionField(ti, { notifyText: $event })"
+                  />
+                </app-ui-field>
+              </div>
+
+              <div class="wf-conditions">
+                <div class="wf-section-head">
+                  <span class="wf-label">{{ 'workflows.conditionsLabel' | t }}</span>
+                  @if (!isReadOnly()) {
+                    <button type="button" appUiButton variant="ghost" size="sm" (click)="addCondition(ti)">
+                      {{ 'workflows.addConditionBtn' | t }}
+                    </button>
+                  }
+                </div>
+                @for (cond of t.conditions; track $index; let ci = $index) {
+                  <div class="wf-cond-row">
+                    <select
+                      appUiInput
+                      [attr.aria-label]="'workflows.fieldLabel' | t"
+                      [ngModel]="cond.field"
+                      [disabled]="isReadOnly()"
+                      (ngModelChange)="updateCondition(ti, ci, { field: $event })"
+                    >
+                      @for (cf of activeDocSpec()?.condition_fields ?? []; track cf.key) {
+                        <option [value]="cf.key">{{ cf.label }}</option>
+                      }
+                    </select>
+                    <select
+                      appUiInput
+                      [attr.aria-label]="'workflows.opLabel' | t"
+                      [ngModel]="cond.op"
+                      [disabled]="isReadOnly()"
+                      (ngModelChange)="updateCondition(ti, ci, { op: $event })"
+                    >
+                      @for (op of operatorsForField(cond.field); track op) {
+                        <option [value]="op">{{ op }}</option>
+                      }
+                    </select>
+                    @if (conditionFieldSpec(cond.field)?.type === 'boolean') {
+                      <select
+                        appUiInput
+                        [attr.aria-label]="'workflows.valueLabel' | t"
+                        [ngModel]="cond.boolValue"
+                        [disabled]="isReadOnly()"
+                        (ngModelChange)="updateCondition(ti, ci, { boolValue: $event === true || $event === 'true' })"
+                      >
+                        <option [ngValue]="true">true</option>
+                        <option [ngValue]="false">false</option>
+                      </select>
+                    } @else {
+                      <input
+                        appUiInput
+                        [attr.aria-label]="'workflows.valueLabel' | t"
+                        [ngModel]="cond.value"
+                        [disabled]="isReadOnly()"
+                        (ngModelChange)="updateCondition(ti, ci, { value: $event })"
+                      />
+                    }
+                    @if (!isReadOnly()) {
+                      <button type="button" appUiButton variant="ghost" size="sm" (click)="removeCondition(ti, ci)">
+                        ×
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <div footer class="wf-dialog-footer">
+      <button type="button" appUiButton variant="ghost" (click)="closeDialog()">
+        {{ 'common.cancel' | t }}
+      </button>
+      @if (editingItem()?.status === 'published') {
+        <button
+          *appCan="'core.setting.edit'"
+          type="button"
+          appUiButton
+          variant="primary"
+          data-testid="clone-workflow-btn"
+          [disabled]="saving()"
+          (click)="cloneCurrent()"
+        >
+          {{ 'workflows.cloneBtn' | t }}
+        </button>
+      } @else {
+        <button
+          *appCan="'core.setting.edit'"
+          type="button"
+          appUiButton
+          variant="secondary"
+          data-testid="save-workflow-btn"
+          [disabled]="saving()"
+          (click)="saveDraft()"
+        >
+          {{ 'workflows.saveDraftBtn' | t }}
+        </button>
+        @if (editingItem() !== null) {
+          <button
+            *appCan="'core.setting.edit'"
+            type="button"
+            appUiButton
+            variant="primary"
+            data-testid="publish-workflow-btn"
+            [disabled]="saving()"
+            (click)="publishCurrent()"
+          >
+            {{ 'workflows.publishBtn' | t }}
+          </button>
+        }
+      }
+    </div>
+  </app-ui-dialog>
+</section>

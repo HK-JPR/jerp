@@ -1,0 +1,227 @@
+<section class="appr-page">
+  <nav class="settings-subnav" [attr.aria-label]="'settings.nav.label' | t">
+    <a class="settings-subnav__link" routerLink="/settings/organization" routerLinkActive="is-active">
+      {{ 'settings.nav.organization' | t }}
+    </a>
+    <a class="settings-subnav__link" routerLink="/settings/access" routerLinkActive="is-active">
+      {{ 'settings.nav.access' | t }}
+    </a>
+    <a
+      *appCan="'core.setting.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/configuration"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.configuration' | t }}
+    </a>
+    <a
+      *appCan="'core.setting.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/workflows"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.workflows' | t }}
+    </a>
+    <a
+      *appCan="'core.approval.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/approvals"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.approvals' | t }}
+    </a>
+    <a
+      *appCan="'core.audit.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/audit"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.audit' | t }}
+    </a>
+  </nav>
+
+  <app-ui-page-header
+    [eyebrow]="'approvals.eyebrow' | t"
+    [title]="'approvals.title' | t"
+    [subtitle]="'approvals.subtitle' | t"
+  >
+    <div actions>
+      <app-ui-badge tone="accent">{{ total() }}</app-ui-badge>
+    </div>
+  </app-ui-page-header>
+
+  @if (tableState() === 'no-permission') {
+    <app-ui-alert tone="danger" [title]="'states.noPermissionTitle' | t">
+      {{ 'approvals.noPermissionBody' | t }}
+    </app-ui-alert>
+  } @else {
+    <app-ui-card>
+      <form class="appr-filters" [formGroup]="filterForm" (ngSubmit)="loadApprovals()">
+        <app-ui-field [label]="'approvals.searchLabel' | t" forId="appr-search">
+          <input
+            id="appr-search"
+            appUiInput
+            formControlName="search"
+            [placeholder]="'approvals.searchPlaceholder' | t"
+          />
+        </app-ui-field>
+        <app-ui-field [label]="'approvals.statusFilter' | t" forId="appr-status">
+          <select id="appr-status" appUiInput formControlName="status">
+            <option value="pending">{{ 'approvals.statusPending' | t }}</option>
+            <option value="approved">{{ 'approvals.statusApproved' | t }}</option>
+            <option value="rejected">{{ 'approvals.statusRejected' | t }}</option>
+            <option value="cancelled">{{ 'approvals.statusCancelled' | t }}</option>
+            <option value="all">{{ 'approvals.statusAll' | t }}</option>
+          </select>
+        </app-ui-field>
+        <app-ui-field [label]="'approvals.docTypeFilter' | t" forId="appr-doctype">
+          <select id="appr-doctype" appUiInput formControlName="doc_type">
+            <option value="">{{ 'approvals.allDocTypes' | t }}</option>
+            @for (dt of docTypeOptions; track dt.key) {
+              <option [value]="dt.key">{{ dt.label }}</option>
+            }
+          </select>
+        </app-ui-field>
+        <div class="appr-filter-actions">
+          <app-ui-checkbox [label]="'approvals.mineOnlyLabel' | t" formControlName="mine_only" />
+          <button type="submit" appUiButton variant="secondary">
+            {{ 'approvals.applyBtn' | t }}
+          </button>
+          <button type="button" appUiButton variant="ghost" (click)="resetFilters()">
+            {{ 'approvals.resetBtn' | t }}
+          </button>
+        </div>
+      </form>
+
+      <app-ui-data-table
+        [rowData]="rows()"
+        [columnDefs]="columnDefs"
+        [state]="tableState()"
+        [emptyTitle]="'approvals.emptyTitle' | t"
+        [emptyBody]="'approvals.emptyBody' | t"
+        [errorTitle]="'approvals.errorTitle' | t"
+        [errorBody]="'approvals.errorBody' | t"
+        (rowSelected)="openApproval($event)"
+        (retry)="loadApprovals()"
+      />
+    </app-ui-card>
+  }
+
+  <app-ui-dialog [open]="dialogOpen()" [title]="dialogTitle()" (closed)="closeDialog()">
+    @if (selected(); as item) {
+      <div class="appr-detail">
+        @if (decisionError()) {
+          <app-ui-alert tone="danger" [title]="'approvals.decideErrorTitle' | t">
+            {{ decisionError() }}
+          </app-ui-alert>
+        }
+
+        <div class="appr-summary-box">
+          <div class="appr-summary-head">
+            <h3 class="appr-section-title">{{ 'approvals.docSummaryTitle' | t }}</h3>
+            <app-ui-badge [tone]="statusTone(item.status)">{{ item.status }}</app-ui-badge>
+          </div>
+
+          @if (item.document; as doc) {
+            <dl class="appr-meta-list">
+              <div>
+                <dt>{{ 'approvals.colDoc' | t }}</dt>
+                <dd>{{ doc.doc_type_label }} · {{ doc.number || (('approvals.draftPrefix' | t) + doc.id) }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'approvals.colArea' | t }}</dt>
+                <dd>{{ doc.location_name }} / {{ doc.department_name }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'approvals.colRole' | t }}</dt>
+                <dd>{{ item.required_role }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'approvals.colRequester' | t }}</dt>
+                <dd>{{ item.requested_by_name || '—' }}</dd>
+              </div>
+              @if (doc.total !== undefined) {
+                <div>
+                  <dt>Total</dt>
+                  <dd class="tabular">₹{{ doc.total }}</dd>
+                </div>
+              } @else if (doc.purchase_total !== undefined) {
+                <div>
+                  <dt>Purchase Total</dt>
+                  <dd class="tabular">₹{{ doc.purchase_total }}</dd>
+                </div>
+              } @else if (doc.doc_type === 'purchase_bill') {
+                <div>
+                  <dt>Purchase Total</dt>
+                  <dd class="appr-muted">{{ 'approvals.costHiddenNote' | t }}</dd>
+                </div>
+              }
+            </dl>
+          }
+        </div>
+
+        <div class="appr-rules-box">
+          <h3 class="appr-section-title">{{ 'approvals.matchedRulesTitle' | t }}</h3>
+          @if ((item.rule.matched_conditions ?? []).length > 0) {
+            <ul class="appr-rule-list">
+              @for (cond of item.rule.matched_conditions ?? []; track $index) {
+                <li class="tabular">
+                  <strong>{{ cond.field }}</strong> {{ cond.op }} {{ formatConditionValue(cond.value) }}
+                  (actual: {{ formatConditionValue(cond.actual) }})
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="appr-muted">{{ 'approvals.noRuleConditions' | t }}</p>
+          }
+        </div>
+
+        @if (item.can_decide) {
+          <form [formGroup]="decisionForm">
+            <app-ui-field [label]="'approvals.noteLabel' | t" forId="appr-note">
+              <textarea
+                id="appr-note"
+                appUiInput
+                rows="3"
+                formControlName="note"
+                [placeholder]="'approvals.notePlaceholder' | t"
+              ></textarea>
+            </app-ui-field>
+          </form>
+        } @else {
+          <app-ui-alert tone="neutral">
+            {{ 'approvals.readOnlyHint' | t }}
+          </app-ui-alert>
+        }
+      </div>
+    }
+
+    <div footer class="appr-dialog-footer">
+      <button type="button" appUiButton variant="ghost" (click)="closeDialog()">
+        {{ 'common.cancel' | t }}
+      </button>
+      @if (selected()?.can_decide) {
+        <button
+          type="button"
+          appUiButton
+          variant="danger"
+          data-testid="reject-approval-btn"
+          [disabled]="deciding()"
+          (click)="rejectSelected()"
+        >
+          {{ 'approvals.rejectBtn' | t }}
+        </button>
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          data-testid="approve-approval-btn"
+          [disabled]="deciding()"
+          (click)="approveSelected()"
+        >
+          {{ 'approvals.approveBtn' | t }}
+        </button>
+      }
+    </div>
+  </app-ui-dialog>
+</section>
