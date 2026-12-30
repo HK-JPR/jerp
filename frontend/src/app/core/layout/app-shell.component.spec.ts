@@ -173,4 +173,103 @@ describe('AppShellComponent', () => {
     expect(authStore.isAuthenticated()).toBeFalse();
     expect(navigateSpy).toHaveBeenCalledWith(['/login']);
   });
+
+  it('renders live scope switcher when authenticated and switches active scope via API', async () => {
+    const scopeA = {
+      location_id: 1,
+      location_code: 'MAIN',
+      location_name: 'Main Showroom',
+      state_code: '27',
+      department_id: 2,
+      department_code: 'RET',
+      department_name: 'Retail',
+      is_general: false,
+      label: 'Main Showroom · Retail',
+    };
+    const scopeB = {
+      location_id: 2,
+      location_code: 'WH01',
+      location_name: 'Wholesale Vault',
+      state_code: '08',
+      department_id: 4,
+      department_code: 'WHL',
+      department_name: 'Wholesale',
+      is_general: false,
+      label: 'Wholesale Vault · Wholesale',
+    };
+
+    sessionStorage.setItem('erp_auth_active', '1');
+    const restore = authStore.restoreSession();
+    httpTesting.expectOne('/api/v1/auth/me').flush({
+      data: {
+        user: {
+          id: 1,
+          name: 'Aarav Mehta',
+          email: 'aarav@alankarjewels.in',
+          mobile: null,
+          is_active: true,
+          two_factor_enabled: false,
+          last_login_at: null,
+          password_changed_at: null,
+        },
+        session: { idle_timeout_minutes: 120 },
+        scope: { scopes: [scopeA, scopeB], active_scope: null },
+      },
+    });
+    await restore;
+
+    const fixture = TestBed.createComponent(AppShellComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const select = element.querySelector('[data-testid="scope-switcher"]') as HTMLSelectElement;
+    expect(select).not.toBeNull();
+    expect(select.options.length).toBe(3);
+
+    select.value = '1:2';
+    select.dispatchEvent(new Event('change'));
+    await Promise.resolve();
+
+    httpTesting.expectOne('/sanctum/csrf-cookie').flush('', { status: 204, statusText: 'No Content' });
+    const putReq = httpTesting.expectOne('/api/v1/auth/scope');
+    expect(putReq.request.method).toBe('PUT');
+    expect(putReq.request.body).toEqual({ location_id: 1, department_id: 2 });
+    putReq.flush({
+      data: { scopes: [scopeA, scopeB], active_scope: scopeA },
+    });
+
+    await fixture.whenStable();
+    expect(authStore.activeScopeKey()).toBe('1:2');
+  });
+
+  it('shows empty scope warning badge when authenticated user has no assigned locations', async () => {
+    sessionStorage.setItem('erp_auth_active', '1');
+    const restore = authStore.restoreSession();
+    httpTesting.expectOne('/api/v1/auth/me').flush({
+      data: {
+        user: {
+          id: 2,
+          name: 'No Scope User',
+          email: 'noscope@alankarjewels.in',
+          mobile: null,
+          is_active: true,
+          two_factor_enabled: false,
+          last_login_at: null,
+          password_changed_at: null,
+        },
+        session: { idle_timeout_minutes: 120 },
+        scope: { scopes: [], active_scope: null },
+      },
+    });
+    await restore;
+
+    const fixture = TestBed.createComponent(AppShellComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[data-testid="scope-empty-badge"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="scope-switcher"]')).toBeNull();
+  });
 });

@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
-import { AuthStore } from '../auth/auth.store';
+import { AuthStore, scopeOptionKey } from '../auth/auth.store';
 import { translate } from '../i18n/en';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { RolePresetId } from '../prototype/prototype-session.model';
@@ -81,6 +81,44 @@ export class AppShellComponent {
   onScopeChange(event: Event): void {
     const select = event.target as HTMLSelectElement;
     this.sessionStore.setScope(select.value);
+  }
+
+  scopeKey(locationId: number, departmentId: number): string {
+    return scopeOptionKey(locationId, departmentId);
+  }
+
+  allAssignedLabel(): string {
+    return translate('scope.allAssigned', { count: String(this.authStore.scopes().length) });
+  }
+
+  async onLiveScopeChange(event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    const raw = select.value;
+
+    let locationId: number | null = null;
+    let departmentId: number | null = null;
+
+    if (raw !== '') {
+      const [locStr, deptStr] = raw.split(':');
+      const parsedLoc = Number(locStr);
+      const parsedDept = Number(deptStr);
+      if (Number.isInteger(parsedLoc) && Number.isInteger(parsedDept) && parsedLoc > 0 && parsedDept > 0) {
+        locationId = parsedLoc;
+        departmentId = parsedDept;
+      }
+    }
+
+    try {
+      const active = await this.authStore.switchScope(locationId, departmentId);
+      if (active) {
+        this.toastService.show(translate('scope.switchedToast', { label: active.label }), 'neutral');
+      } else {
+        this.toastService.show(translate('scope.switchedAllToast'), 'neutral');
+      }
+    } catch {
+      select.value = this.authStore.activeScopeKey();
+      this.toastService.show(translate('scope.switchErrorToast'), 'danger');
+    }
   }
 
   onRoleChange(event: Event): void {

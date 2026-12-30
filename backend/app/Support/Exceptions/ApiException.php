@@ -24,4 +24,25 @@ final class ApiException extends RuntimeException
     {
         return new self($message, 409, $errorCode);
     }
+
+    public static function notFound(string $message = 'Resource not found.', string $errorCode = 'NOT_FOUND'): self
+    {
+        return new self($message, 404, $errorCode);
+    }
+
+    public static function forbidden(string $message = 'This action is unauthorized.', string $errorCode = 'FORBIDDEN'): self
+    {
+        return new self($message, 403, $errorCode);
+    }
+
+    /**
+     * @param  array<string, list<string>>  $errors
+     */
+    public static function unprocessable(
+        string $message,
+        string $errorCode = 'VALIDATION_ERROR',
+        array $errors = [],
+    ): self {
+        return new self($message, 422, $errorCode, $errors);
+    }
 }

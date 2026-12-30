@@ -8,9 +8,11 @@ import {
   RoleResponse,
   SaveRolePayload,
   SaveUserPayload,
+  SaveUserScopesPayload,
   UserListQuery,
   UserListResponse,
   UserResponse,
+  UserScopeMatrixResponse,
 } from './access.model';
 
 @Injectable({ providedIn: 'root' })
@@ -85,6 +87,21 @@ export class AccessService {
   deactivateUser(id: number, version: number): Promise<UserResponse> {
     return firstValueFrom(
       this.http.post<UserResponse>(`/api/v1/users/${id}/deactivate`, { version }),
+    );
+  }
+
+  getUserScopes(userId: number): Promise<UserScopeMatrixResponse> {
+    return firstValueFrom(
+      this.http.get<UserScopeMatrixResponse>(`/api/v1/users/${userId}/scopes`),
+    );
+  }
+
+  updateUserScopes(
+    userId: number,
+    payload: SaveUserScopesPayload,
+  ): Promise<UserScopeMatrixResponse> {
+    return firstValueFrom(
+      this.http.put<UserScopeMatrixResponse>(`/api/v1/users/${userId}/scopes`, payload),
     );
   }
 }

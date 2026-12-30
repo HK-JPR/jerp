@@ -27,4 +27,14 @@ final class UserPolicy
     {
         return $user->is_active && $user->can('core.user.edit');
     }
+
+    public function viewScope(User $user, User $target): bool
+    {
+        return $user->is_active && $user->can('core.user.view');
+    }
+
+    public function updateScope(User $user, User $target): bool
+    {
+        return $user->is_active && $user->can('core.user.edit');
+    }
 }

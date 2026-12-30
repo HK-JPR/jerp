@@ -20,6 +20,7 @@ import { UiButtonDirective } from '../button/ui-button.directive';
         ></button>
         <section
           class="ui-dialog"
+          [class.is-wide]="wide()"
           role="dialog"
           aria-modal="true"
           [attr.aria-labelledby]="titleId"
@@ -79,6 +80,9 @@ import { UiButtonDirective } from '../button/ui-button.directive';
       border: 1px solid var(--border-subtle);
       box-shadow: var(--shadow-raised);
     }
+    .ui-dialog.is-wide {
+      max-width: 820px;
+    }
     .ui-dialog__header {
       display: flex;
       align-items: center;
@@ -118,6 +122,7 @@ export class UiDialogComponent {
 
   readonly open = input.required<boolean>();
   readonly title = input.required<string>();
+  readonly wide = input<boolean>(false);
   readonly closed = output<void>();
 
   private previousActive: HTMLElement | null = null;

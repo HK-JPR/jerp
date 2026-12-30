@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Core\Access\Models\Role;
 use App\Modules\Core\Access\Policies\RolePolicy;
 use App\Modules\Core\Access\Policies\UserPolicy;
+use App\Modules\Core\Access\Scope\ScopeContextHolder;
 use App\Modules\Core\Organization\Models\Company;
 use App\Modules\Core\Organization\Models\Department;
 use App\Modules\Core\Organization\Models\Location;
@@ -29,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(ScopeContextHolder::class);
     }
 
     /**

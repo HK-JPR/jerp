@@ -128,18 +128,45 @@
 
         <div class="erp-scope-wrap">
           <label class="sr-only" for="shell-scope-select">{{ 'shell.scopeLabel' | t }}</label>
-          <select
-            id="shell-scope-select"
-            appUiSelect
-            [compact]="true"
-            [value]="sessionStore.activeScopeId()"
-            data-testid="scope-switcher"
-            (change)="onScopeChange($event)"
-          >
-            @for (scope of sessionStore.scopes; track scope.id) {
-              <option [value]="scope.id">{{ scope.label }}</option>
+          @if (authStore.isAuthenticated()) {
+            @if (authStore.scopes().length === 0) {
+              <app-ui-badge tone="danger" data-testid="scope-empty-badge">
+                {{ 'scope.noneAssigned' | t }}
+              </app-ui-badge>
+            } @else {
+              <select
+                id="shell-scope-select"
+                appUiSelect
+                [compact]="true"
+                [disabled]="authStore.scopeSwitching() || authStore.scopes().length === 1"
+                [value]="authStore.activeScopeKey()"
+                data-testid="scope-switcher"
+                (change)="onLiveScopeChange($event)"
+              >
+                @if (authStore.scopes().length > 1) {
+                  <option value="">{{ allAssignedLabel() }}</option>
+                }
+                @for (scope of authStore.scopes(); track scopeKey(scope.location_id, scope.department_id)) {
+                  <option [value]="scopeKey(scope.location_id, scope.department_id)">
+                    {{ scope.label }}
+                  </option>
+                }
+              </select>
             }
-          </select>
+          } @else {
+            <select
+              id="shell-scope-select"
+              appUiSelect
+              [compact]="true"
+              [value]="sessionStore.activeScopeId()"
+              data-testid="scope-switcher"
+              (change)="onScopeChange($event)"
+            >
+              @for (scope of sessionStore.scopes; track scope.id) {
+                <option [value]="scope.id">{{ scope.label }}</option>
+              }
+            </select>
+          }
         </div>
 
         <div class="erp-rates" [attr.aria-label]="'shell.ratesLabel' | t" data-testid="topbar-rates">

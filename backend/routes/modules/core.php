@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Core\Access\Http\Controllers\PermissionRegistryController;
 use App\Modules\Core\Access\Http\Controllers\RoleController;
 use App\Modules\Core\Access\Http\Controllers\UserController;
+use App\Modules\Core\Access\Http\Controllers\UserScopeController;
+use App\Modules\Core\Access\Http\Middleware\BuildScopeContext;
 use App\Modules\Core\Auth\Http\Controllers\AuthController;
 use App\Modules\Core\Auth\Http\Controllers\TwoFactorController;
 use App\Modules\Core\Auth\Http\Middleware\EnforceSessionIdleTimeout;
@@ -25,8 +27,10 @@ Route::prefix('auth')->group(function (): void {
         ->middleware('throttle:two-factor')
         ->name('api.v1.auth.two-factor-challenge');
 
-    Route::middleware(['auth:sanctum', EnforceSessionIdleTimeout::class])->group(function (): void {
+    Route::middleware(['auth:sanctum', EnforceSessionIdleTimeout::class, BuildScopeContext::class])->group(function (): void {
         Route::get('/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
+        Route::get('/scopes', [UserScopeController::class, 'me'])->name('api.v1.auth.scopes.index');
+        Route::put('/scope', [UserScopeController::class, 'switchActive'])->name('api.v1.auth.scopes.update');
         Route::post('/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
         Route::put('/password', [AuthController::class, 'changePassword'])->name('api.v1.auth.password');
 
@@ -36,7 +40,7 @@ Route::prefix('auth')->group(function (): void {
     });
 });
 
-Route::middleware(['auth:sanctum', EnforceSessionIdleTimeout::class])->group(function (): void {
+Route::middleware(['auth:sanctum', EnforceSessionIdleTimeout::class, BuildScopeContext::class])->group(function (): void {
     Route::get('/organization/states', GstStateController::class)->name('api.v1.organization.states');
 
     Route::get('/company', [CompanyController::class, 'show'])->name('api.v1.company.show');
@@ -68,6 +72,8 @@ Route::middleware(['auth:sanctum', EnforceSessionIdleTimeout::class])->group(fun
     Route::post('/users', [UserController::class, 'store'])->name('api.v1.users.store');
     Route::get('/users/{user}', [UserController::class, 'show'])->name('api.v1.users.show');
     Route::put('/users/{user}', [UserController::class, 'update'])->name('api.v1.users.update');
+    Route::get('/users/{user}/scopes', [UserScopeController::class, 'show'])->name('api.v1.users.scopes.show');
+    Route::put('/users/{user}/scopes', [UserScopeController::class, 'update'])->name('api.v1.users.scopes.update');
     Route::post('/users/{user}/activate', [UserController::class, 'activate'])->name('api.v1.users.activate');
     Route::post('/users/{user}/deactivate', [UserController::class, 'deactivate'])->name('api.v1.users.deactivate');
 });

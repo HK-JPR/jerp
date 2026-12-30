@@ -2,11 +2,13 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import {
+  AuthScopeState,
   AuthUser,
   ChangePasswordPayload,
   LoginPayload,
   TwoFactorChallengePayload,
   TwoFactorSetupData,
+  UserScopeOption,
 } from './auth.model';
 import { AuthService } from './auth.service';
 
@@ -14,11 +16,18 @@ const SESSION_HINT_KEY = 'erp_auth_active';
 
 export type SessionExpiredReason = 'timeout' | 'unauthenticated' | null;
 
+export function scopeOptionKey(locationId: number, departmentId: number): string {
+  return `${locationId}:${departmentId}`;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private readonly authService = inject(AuthService);
 
   private readonly _user = signal<AuthUser | null>(null);
+  private readonly _scopes = signal<readonly UserScopeOption[]>([]);
+  private readonly _activeScope = signal<UserScopeOption | null>(null);
+  private readonly _scopeSwitching = signal<boolean>(false);
   private readonly _initialized = signal<boolean>(false);
   private readonly _twoFactorPending = signal<boolean>(false);
   private readonly _idleTimeoutMinutes = signal<number>(120);
@@ -27,6 +36,13 @@ export class AuthStore {
   private restoreInFlight: Promise<void> | null = null;
 
   readonly user = this._user.asReadonly();
+  readonly scopes = this._scopes.asReadonly();
+  readonly activeScope = this._activeScope.asReadonly();
+  readonly scopeSwitching = this._scopeSwitching.asReadonly();
+  readonly activeScopeKey = computed<string>(() => {
+    const active = this._activeScope();
+    return active ? scopeOptionKey(active.location_id, active.department_id) : '';
+  });
   readonly isAuthenticated = computed<boolean>(() => this._user() !== null);
   readonly initialized = this._initialized.asReadonly();
   readonly twoFactorPending = this._twoFactorPending.asReadonly();
@@ -65,6 +81,7 @@ export class AuthStore {
     const request = firstValueFrom(this.authService.me())
       .then((response) => {
         this._user.set(response.data.user);
+        this.applyScopeState(response.data.scope);
         this._idleTimeoutMinutes.set(response.data.session.idle_timeout_minutes);
         this._twoFactorPending.set(false);
         this._sessionExpiredReason.set(null);
@@ -72,6 +89,8 @@ export class AuthStore {
       })
       .catch(() => {
         this._user.set(null);
+        this._scopes.set([]);
+        this._activeScope.set(null);
         this._twoFactorPending.set(false);
         this.writeSessionHint(false);
       })
@@ -90,12 +109,15 @@ export class AuthStore {
 
     if (response.data.two_factor || response.data.user === null) {
       this._user.set(null);
+      this._scopes.set([]);
+      this._activeScope.set(null);
       this._twoFactorPending.set(true);
       this.writeSessionHint(false);
       return 'two_factor';
     }
 
     this._user.set(response.data.user);
+    this.applyScopeState(response.data.scope);
     this._twoFactorPending.set(false);
     this._idleTimeoutMinutes.set(response.data.session?.idle_timeout_minutes ?? 120);
     this._initialized.set(true);
@@ -110,12 +132,35 @@ export class AuthStore {
     }
 
     this._user.set(response.data.user);
+    this.applyScopeState(response.data.scope);
     this._twoFactorPending.set(false);
     this._idleTimeoutMinutes.set(response.data.session?.idle_timeout_minutes ?? 120);
     this._sessionExpiredReason.set(null);
     this._initialized.set(true);
     this.writeSessionHint(true);
     return response.data.user;
+  }
+
+  async refreshScopes(): Promise<void> {
+    if (!this._user()) {
+      return;
+    }
+
+    const response = await firstValueFrom(this.authService.getMyScopes());
+    this.applyScopeState(response.data);
+  }
+
+  async switchScope(locationId: number | null, departmentId: number | null): Promise<UserScopeOption | null> {
+    this._scopeSwitching.set(true);
+    try {
+      const response = await firstValueFrom(
+        this.authService.switchActiveScope(locationId, departmentId),
+      );
+      this.applyScopeState(response.data);
+      return response.data.active_scope;
+    } finally {
+      this._scopeSwitching.set(false);
+    }
   }
 
   async logout(): Promise<void> {
@@ -157,10 +202,23 @@ export class AuthStore {
 
   clearSession(reason: SessionExpiredReason = null): void {
     this._user.set(null);
+    this._scopes.set([]);
+    this._activeScope.set(null);
     this._twoFactorPending.set(false);
     this._sessionExpiredReason.set(reason);
     this._initialized.set(true);
     this.writeSessionHint(false);
+  }
+
+  private applyScopeState(scope: AuthScopeState | null | undefined): void {
+    if (!scope) {
+      this._scopes.set([]);
+      this._activeScope.set(null);
+      return;
+    }
+
+    this._scopes.set(scope.scopes);
+    this._activeScope.set(scope.active_scope);
   }
 
   private hasSessionHint(): boolean {

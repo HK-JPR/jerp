@@ -19,6 +19,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         [checked]="checked()"
         [indeterminate]="indeterminate()"
         [disabled]="isDisabled()"
+        [attr.aria-label]="ariaLabel() || null"
         [attr.data-testid]="testId() || null"
         (change)="onNativeChange($event)"
         (blur)="onTouched()"
@@ -68,6 +69,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 })
 export class UiCheckboxComponent implements ControlValueAccessor {
   readonly label = input.required<string>();
+  readonly ariaLabel = input<string>('');
   readonly hint = input<string>('');
   readonly indeterminate = input<boolean>(false);
   readonly disabled = input<boolean>(false);

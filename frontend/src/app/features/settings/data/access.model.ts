@@ -85,8 +85,45 @@ export interface UserListQuery {
   readonly role_id?: string;
 }
 
+export interface ScopeLocationOption {
+  readonly id: number;
+  readonly code: string;
+  readonly name: string;
+  readonly city: string | null;
+  readonly state_code: string;
+  readonly is_active: boolean;
+}
+
+export interface ScopeDepartmentOption {
+  readonly id: number;
+  readonly code: string;
+  readonly name: string;
+  readonly is_general: boolean;
+  readonly is_active: boolean;
+}
+
+export interface UserScopePair {
+  readonly location_id: number;
+  readonly department_id: number;
+  readonly is_active?: boolean;
+}
+
+export interface UserScopeMatrix {
+  readonly user_id: number;
+  readonly version: number;
+  readonly locations: readonly ScopeLocationOption[];
+  readonly departments: readonly ScopeDepartmentOption[];
+  readonly scopes: readonly UserScopePair[];
+}
+
+export interface SaveUserScopesPayload {
+  readonly version: number;
+  readonly scopes: readonly { readonly location_id: number; readonly department_id: number }[];
+}
+
 export type PermissionRegistryResponse = ApiDataResponse<PermissionRegistryDefinition>;
 export type RoleResponse = ApiDataResponse<RoleItem>;
 export type RoleListResponse = ApiListResponse<RoleItem>;
 export type UserResponse = ApiDataResponse<ManagedUserItem>;
 export type UserListResponse = ApiListResponse<ManagedUserItem>;
+export type UserScopeMatrixResponse = ApiDataResponse<UserScopeMatrix>;

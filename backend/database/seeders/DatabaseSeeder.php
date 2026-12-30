@@ -32,5 +32,6 @@ class DatabaseSeeder extends Seeder
 
         $this->call(AccessSeeder::class);
         $this->call(OrganizationSeeder::class);
+        $this->call(UserScopeSeeder::class);
     }
 }

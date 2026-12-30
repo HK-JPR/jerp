@@ -165,4 +165,139 @@ describe('AccessPage', () => {
 
     expect(component.isCreatingRole()).toBeFalse();
   });
+
+  it('loads, toggles, saves user scope matrix and flags 409 version conflict', async () => {
+    const fixture = TestBed.createComponent(AccessPage);
+    fixture.detectChanges();
+
+    httpTesting.expectOne((r) => r.url === '/api/v1/users').flush({
+      data: SAMPLE_USERS,
+      meta: { current_page: 1, per_page: 200, total: 1, last_page: 1 },
+    });
+    httpTesting.expectOne('/api/v1/access/permissions').flush({ data: SAMPLE_REGISTRY });
+    httpTesting.expectOne((r) => r.url === '/api/v1/roles').flush({
+      data: SAMPLE_ROLES,
+      meta: { current_page: 1, per_page: 200, total: 2, last_page: 1 },
+    });
+
+    await Promise.resolve();
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    const openPromise = component.openScopeDialog(SAMPLE_USERS[0]);
+    httpTesting.expectOne('/api/v1/users/1/scopes').flush({
+      data: {
+        user_id: 1,
+        version: 1,
+        locations: [
+          { id: 1, code: 'MAIN', name: 'Main Showroom', city: 'Mumbai', state_code: '27', is_active: true },
+          { id: 2, code: 'WH01', name: 'Wholesale Vault', city: 'Jaipur', state_code: '08', is_active: true },
+        ],
+        departments: [
+          { id: 1, code: 'GEN', name: 'General', is_general: true, is_active: true },
+          { id: 2, code: 'RET', name: 'Retail', is_general: false, is_active: true },
+        ],
+        scopes: [{ location_id: 1, department_id: 2, is_active: true }],
+      },
+    });
+    await openPromise;
+
+    expect(component.scopeDialogState()).toBe('ready');
+    expect(component.hasScopePair(1, 2)).toBeTrue();
+    expect(component.isLocationPartial(1)).toBeTrue();
+
+    component.toggleLocationRow(1, true);
+    expect(component.isLocationAllSelected(1)).toBeTrue();
+
+    component.toggleDepartmentColumn(1, true);
+    expect(component.hasScopePair(2, 1)).toBeTrue();
+
+    const conflictSave = component.saveScopes();
+    const conflictReq = httpTesting.expectOne('/api/v1/users/1/scopes');
+    expect(conflictReq.request.method).toBe('PUT');
+    conflictReq.flush(
+      { message: 'User scopes were updated by another user.', code: 'VERSION_CONFLICT', errors: {} },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await conflictSave;
+
+    expect(component.scopeConflict()).toBeTrue();
+
+    const reloadPromise = component.reloadScopeMatrix();
+    httpTesting.expectOne('/api/v1/users/1/scopes').flush({
+      data: {
+        user_id: 1,
+        version: 2,
+        locations: [
+          { id: 1, code: 'MAIN', name: 'Main Showroom', city: 'Mumbai', state_code: '27', is_active: true },
+        ],
+        departments: [
+          { id: 2, code: 'RET', name: 'Retail', is_general: false, is_active: true },
+        ],
+        scopes: [],
+      },
+    });
+    await reloadPromise;
+
+    expect(component.scopeConflict()).toBeFalse();
+    component.toggleScopePair(1, 2, true);
+
+    const saveOk = component.saveScopes();
+    const putReq = httpTesting.expectOne('/api/v1/users/1/scopes');
+    expect(putReq.request.body).toEqual({
+      version: 2,
+      scopes: [{ location_id: 1, department_id: 2 }],
+    });
+    putReq.flush({
+      data: {
+        user_id: 1,
+        version: 3,
+        locations: [
+          { id: 1, code: 'MAIN', name: 'Main Showroom', city: 'Mumbai', state_code: '27', is_active: true },
+        ],
+        departments: [
+          { id: 2, code: 'RET', name: 'Retail', is_general: false, is_active: true },
+        ],
+        scopes: [{ location_id: 1, department_id: 2, is_active: true }],
+      },
+    });
+    await Promise.resolve();
+    httpTesting.expectOne('/api/v1/auth/scopes').flush({
+      data: {
+        scopes: [
+          {
+            location_id: 1,
+            location_code: 'MAIN',
+            location_name: 'Main Showroom',
+            state_code: '27',
+            department_id: 2,
+            department_code: 'RET',
+            department_name: 'Retail',
+            is_general: false,
+            label: 'Main Showroom · Retail',
+          },
+        ],
+        active_scope: {
+          location_id: 1,
+          location_code: 'MAIN',
+          location_name: 'Main Showroom',
+          state_code: '27',
+          department_id: 2,
+          department_code: 'RET',
+          department_name: 'Retail',
+          is_general: false,
+          label: 'Main Showroom · Retail',
+        },
+      },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    httpTesting.expectOne((r) => r.url === '/api/v1/users').flush({
+      data: SAMPLE_USERS,
+      meta: { current_page: 1, per_page: 200, total: 1, last_page: 1 },
+    });
+    await saveOk;
+
+    expect(component.scopeDialogOpen()).toBeFalse();
+  });
 });
