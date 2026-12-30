@@ -1,0 +1,515 @@
+<section class="access-page">
+  <nav class="settings-subnav" [attr.aria-label]="'settings.nav.label' | t">
+    <a
+      class="settings-subnav__link"
+      routerLink="/settings/organization"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.organization' | t }}
+    </a>
+    <a
+      class="settings-subnav__link"
+      routerLink="/settings/access"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.access' | t }}
+    </a>
+  </nav>
+
+  <app-ui-page-header
+    [eyebrow]="'access.eyebrow' | t"
+    [title]="'access.title' | t"
+    [subtitle]="'access.subtitle' | t"
+  >
+    <div actions class="access-header-actions">
+      @if (isTab('users')) {
+        <button
+          *appCan="'core.user.create'"
+          type="button"
+          appUiButton
+          variant="primary"
+          data-testid="add-user-btn"
+          (click)="openCreateUser()"
+        >
+          {{ 'access.users.addBtn' | t }}
+        </button>
+      }
+      @if (isTab('roles')) {
+        <button
+          *appCan="'core.role.create'"
+          type="button"
+          appUiButton
+          variant="primary"
+          data-testid="add-role-btn"
+          (click)="startCreateRole()"
+        >
+          {{ 'access.roles.addBtn' | t }}
+        </button>
+      }
+    </div>
+  </app-ui-page-header>
+
+  <app-ui-tabs
+    [tabs]="tabs()"
+    [ariaLabel]="'access.tabsLabel' | t"
+    [(activeTab)]="activeTab"
+  />
+
+  <!-- USERS TAB -->
+  @if (isTab('users')) {
+    <app-ui-card>
+      <form class="access-filters" [formGroup]="userFilterForm" (ngSubmit)="loadUsers()">
+        <app-ui-field [label]="'access.users.searchLabel' | t" forId="user-search">
+          <input
+            id="user-search"
+            appUiInput
+            [compact]="true"
+            type="search"
+            formControlName="search"
+            [placeholder]="'access.users.searchPlaceholder' | t"
+            data-testid="users-search-input"
+          />
+        </app-ui-field>
+
+        <app-ui-field [label]="'access.users.statusFilterLabel' | t" forId="user-status-filter">
+          <select
+            id="user-status-filter"
+            appUiSelect
+            [compact]="true"
+            formControlName="is_active"
+            (change)="loadUsers()"
+          >
+            <option value="">{{ 'org.locations.allOption' | t }}</option>
+            <option value="true">{{ 'org.statusActive' | t }}</option>
+            <option value="false">{{ 'org.statusInactive' | t }}</option>
+          </select>
+        </app-ui-field>
+
+        <app-ui-field [label]="'access.users.roleFilterLabel' | t" forId="user-role-filter">
+          <select
+            id="user-role-filter"
+            appUiSelect
+            [compact]="true"
+            formControlName="role_id"
+            (change)="loadUsers()"
+          >
+            <option value="">{{ 'org.locations.allOption' | t }}</option>
+            @for (role of roles(); track role.id) {
+              <option [value]="role.id">{{ role.name }}</option>
+            }
+          </select>
+        </app-ui-field>
+
+        <button type="submit" appUiButton variant="secondary" size="sm">
+          {{ 'org.retry' | t }}
+        </button>
+      </form>
+
+      @if (selectedUser(); as usr) {
+        <div class="access-selection-bar" data-testid="selected-user-bar">
+          <div class="access-selection-bar__info">
+            <span class="access-selection-bar__title">{{ selectedUserHint(usr) }}</span>
+            <app-ui-badge [tone]="usr.is_active ? 'success' : 'neutral'">
+              {{ (usr.is_active ? 'org.statusActive' : 'org.statusInactive') | t }}
+            </app-ui-badge>
+            <app-ui-badge tone="neutral">{{ versionText(usr.version) }}</app-ui-badge>
+          </div>
+          <div class="access-selection-bar__actions">
+            <button
+              *appCan="'core.user.edit'"
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              data-testid="edit-user-btn"
+              (click)="openEditUser(usr)"
+            >
+              {{ 'org.edit' | t }}
+            </button>
+            <button
+              *appCan="'core.user.edit'"
+              type="button"
+              appUiButton
+              [variant]="usr.is_active ? 'danger' : 'primary'"
+              size="sm"
+              [disabled]="isSelfUser(usr) && usr.is_active"
+              data-testid="toggle-user-status-btn"
+              (click)="toggleUserStatus(usr)"
+            >
+              {{ (usr.is_active ? 'org.deactivate' : 'org.activate') | t }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <app-ui-data-table
+        [rowData]="users()"
+        [columnDefs]="userColumnDefs"
+        [state]="usersState()"
+        [loadingLabel]="'states.loadingLabel' | t"
+        [emptyTitle]="'access.users.emptyTitle' | t"
+        [emptyBody]="'access.users.emptyBody' | t"
+        [errorTitle]="'access.users.errorTitle' | t"
+        [errorBody]="'access.users.errorBody' | t"
+        [retryLabel]="'org.retry' | t"
+        [noPermissionTitle]="'org.noPermissionTitle' | t"
+        [noPermissionBody]="'org.noPermissionBody' | t"
+        (rowSelected)="selectedUser.set($event)"
+        (retry)="loadUsers()"
+      />
+    </app-ui-card>
+  }
+
+  <!-- ROLES & PERMISSIONS TAB -->
+  @if (isTab('roles')) {
+    @switch (rolesState()) {
+      @case ('loading') {
+        <app-ui-card>
+          <app-ui-skeleton [rows]="8" [ariaLabel]="'states.loadingLabel' | t" />
+        </app-ui-card>
+      }
+      @case ('no-permission') {
+        <app-ui-card>
+          <app-ui-alert tone="danger" [title]="'org.noPermissionTitle' | t">
+            <p class="access-msg">{{ 'org.noPermissionBody' | t }}</p>
+          </app-ui-alert>
+        </app-ui-card>
+      }
+      @case ('error') {
+        <app-ui-card>
+          <app-ui-alert tone="danger" [title]="'access.roles.errorTitle' | t">
+            <p class="access-msg">{{ 'access.roles.errorBody' | t }}</p>
+            <button actions type="button" appUiButton variant="secondary" size="sm" (click)="loadRolesAndRegistry()">
+              {{ 'org.retry' | t }}
+            </button>
+          </app-ui-alert>
+        </app-ui-card>
+      }
+      @default {
+        <div class="roles-layout">
+          <app-ui-card class="roles-list-card" padding="sm">
+            <ul class="roles-list">
+              @for (role of roles(); track role.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="role-list-item"
+                    [class.is-active]="!isCreatingRole() && selectedRoleId() === role.id"
+                    [attr.data-testid]="'role-item-' + role.name"
+                    (click)="selectRole(role)"
+                  >
+                    <div class="role-list-item__head">
+                      <span class="role-list-item__name">{{ role.name }}</span>
+                      @if (role.is_system) {
+                        <app-ui-badge tone="accent">{{ 'access.systemBadge' | t }}</app-ui-badge>
+                      }
+                    </div>
+                    <p class="role-list-item__meta tabular-nums">
+                      {{ permissionsCountText(role.permissions_count) }} · {{ usersCountText(role.users_count) }}
+                    </p>
+                  </button>
+                </li>
+              }
+            </ul>
+          </app-ui-card>
+
+          <app-ui-card class="roles-editor-card">
+            @if (isCreatingRole() || selectedRole()) {
+              <div class="role-editor-head">
+                <div>
+                  <h2 class="role-editor-title">
+                    @if (isCreatingRole()) {
+                      {{ 'access.roles.createTitle' | t }}
+                    } @else {
+                      {{ editRoleTitle(selectedRole()?.name ?? '') }}
+                    }
+                  </h2>
+                  @if (selectedRole(); as activeRole) {
+                    <div class="role-editor-badges">
+                      @if (activeRole.is_system) {
+                        <app-ui-badge tone="accent">{{ 'access.systemBadge' | t }}</app-ui-badge>
+                      }
+                      <app-ui-badge tone="neutral">{{ versionText(activeRole.version) }}</app-ui-badge>
+                    </div>
+                  }
+                </div>
+
+                @if (selectedRole(); as activeRole) {
+                  <button
+                    *appCan="'core.role.cancel'"
+                    type="button"
+                    appUiButton
+                    variant="danger"
+                    size="sm"
+                    [disabled]="activeRole.is_system || activeRole.users_count > 0"
+                    data-testid="delete-role-btn"
+                    (click)="deleteRole(activeRole)"
+                  >
+                    {{ 'access.roles.deleteBtn' | t }}
+                  </button>
+                }
+              </div>
+
+              @if (isSystemRoleEditing()) {
+                <app-ui-alert tone="accent" [title]="'access.roles.ownerLockedHint' | t" />
+              }
+
+              @if (selectedRole(); as activeRole) {
+                @if (!activeRole.is_system && activeRole.users_count > 0) {
+                  <p class="access-hint">{{ roleInUseHint(activeRole.users_count) }}</p>
+                }
+              }
+
+              @if (roleConflict()) {
+                <app-ui-alert tone="danger" [title]="'org.conflictTitle' | t">
+                  <p class="access-msg">{{ 'org.conflictBody' | t }}</p>
+                  <button actions type="button" appUiButton variant="secondary" size="sm" (click)="loadRolesAndRegistry()">
+                    {{ 'org.reloadLatest' | t }}
+                  </button>
+                </app-ui-alert>
+              } @else {
+                @if (roleError(); as rError) {
+                  <app-ui-alert tone="danger" [title]="rError" />
+                }
+              }
+
+              <form class="role-form" [formGroup]="roleForm" (ngSubmit)="saveRole()" novalidate>
+                <div class="role-meta-grid">
+                  <app-ui-field
+                    [label]="'access.roles.nameLabel' | t"
+                    forId="role-name-input"
+                    [required]="true"
+                    [error]="roleFieldError('name')"
+                  >
+                    <input
+                      id="role-name-input"
+                      appUiInput
+                      type="text"
+                      formControlName="name"
+                      [readonly]="isSystemRoleEditing()"
+                      [placeholder]="'access.roles.namePlaceholder' | t"
+                      data-testid="role-name-input"
+                    />
+                  </app-ui-field>
+
+                  @if (hasDiscountLimitPermission()) {
+                    <app-ui-field
+                      [label]="'access.roles.discountLabel' | t"
+                      forId="role-discount-input"
+                      [hint]="'access.roles.discountHint' | t"
+                      [error]="roleFieldError('max_discount_percent')"
+                    >
+                      <input
+                        id="role-discount-input"
+                        appUiInput
+                        type="text"
+                        class="tabular-nums"
+                        formControlName="max_discount_percent"
+                        placeholder="5.00"
+                        data-testid="role-discount-input"
+                      />
+                    </app-ui-field>
+                  }
+                </div>
+
+                @if (registry(); as reg) {
+                  <div class="perm-section">
+                    <h3 class="perm-section__title">{{ 'access.roles.matrixTitle' | t }}</h3>
+                    <div class="perm-table-wrap">
+                      <table class="perm-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">{{ 'access.roles.entityCol' | t }}</th>
+                            @for (action of reg.actions; track action) {
+                              <th scope="col" class="perm-col-action">{{ actionLabel(action) }}</th>
+                            }
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (mod of reg.modules; track mod.key) {
+                            <tr class="perm-module-row">
+                              <td [attr.colspan]="reg.actions.length + 1">{{ mod.label }}</td>
+                            </tr>
+                            @for (entity of mod.entities; track entity.key) {
+                              <tr>
+                                <th scope="row" class="perm-entity-name">{{ entity.label }}</th>
+                                @for (action of reg.actions; track action) {
+                                  <td class="perm-col-action">
+                                    @if (entity.actions.includes(action)) {
+                                      <app-ui-checkbox
+                                        [label]="''"
+                                        [ariaLabel]="entity.label + ' ' + actionLabel(action)"
+                                        [checked]="hasRolePermission(permissionKey(entity.key, action))"
+                                        [disabled]="isSystemRoleEditing()"
+                                        [testId]="'perm-' + entity.key + '-' + action"
+                                        (checkedChange)="toggleRolePermission(permissionKey(entity.key, action), $event)"
+                                      />
+                                    } @else {
+                                      <span class="perm-na" aria-hidden="true">—</span>
+                                    }
+                                  </td>
+                                }
+                              </tr>
+                            }
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div class="perm-section">
+                    <h3 class="perm-section__title">{{ 'access.roles.specialTitle' | t }}</h3>
+                    <div class="special-grid">
+                      @for (spec of reg.special; track spec.name) {
+                        <div class="special-item">
+                          <app-ui-checkbox
+                            [label]="spec.label"
+                            [checked]="hasRolePermission(spec.name)"
+                            [disabled]="isSystemRoleEditing()"
+                            [testId]="'perm-special-' + spec.name"
+                            (checkedChange)="toggleRolePermission(spec.name, $event)"
+                          />
+                          <p class="special-item__desc">{{ spec.description }}</p>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <div class="role-form-actions">
+                  <button
+                    *appCan="isCreatingRole() ? 'core.role.create' : 'core.role.edit'"
+                    type="submit"
+                    appUiButton
+                    variant="primary"
+                    [disabled]="roleSaving()"
+                    data-testid="role-save-btn"
+                  >
+                    {{ (roleSaving() ? 'org.saving' : 'access.roles.saveBtn') | t }}
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <p class="access-msg">{{ 'access.roles.selectPrompt' | t }}</p>
+            }
+          </app-ui-card>
+        </div>
+      }
+    }
+  }
+</section>
+
+<!-- USER DIALOG -->
+<app-ui-dialog
+  [open]="userDialogOpen()"
+  [title]="(editingUser() ? 'access.users.editTitle' : 'access.users.createTitle') | t"
+  (closed)="closeUserDialog()"
+>
+  @if (userConflict()) {
+    <app-ui-alert tone="danger" [title]="'org.conflictTitle' | t">
+      <p class="access-msg">{{ 'org.conflictBody' | t }}</p>
+      <button actions type="button" appUiButton variant="secondary" size="sm" (click)="reloadEditingUser()">
+        {{ 'org.reloadLatest' | t }}
+      </button>
+    </app-ui-alert>
+  } @else {
+    @if (userDialogError(); as uError) {
+      <app-ui-alert tone="danger" [title]="uError" />
+    }
+  }
+
+  <form id="user-form" class="access-dialog-form" [formGroup]="userForm" (ngSubmit)="saveUser()" novalidate>
+    <app-ui-field
+      [label]="'access.users.nameLabel' | t"
+      forId="user-name-input"
+      [required]="true"
+      [error]="userFieldError('name')"
+    >
+      <input
+        id="user-name-input"
+        appUiInput
+        type="text"
+        formControlName="name"
+        [placeholder]="'access.users.namePlaceholder' | t"
+        data-testid="user-name-input"
+      />
+    </app-ui-field>
+
+    <app-ui-field
+      [label]="'access.users.emailLabel' | t"
+      forId="user-email-input"
+      [required]="true"
+      [error]="userFieldError('email')"
+    >
+      <input
+        id="user-email-input"
+        appUiInput
+        type="email"
+        formControlName="email"
+        [placeholder]="'access.users.emailPlaceholder' | t"
+        data-testid="user-email-input"
+      />
+    </app-ui-field>
+
+    <app-ui-field
+      [label]="'access.users.mobileLabel' | t"
+      forId="user-mobile-input"
+      [error]="userFieldError('mobile')"
+    >
+      <input
+        id="user-mobile-input"
+        appUiInput
+        type="text"
+        formControlName="mobile"
+        [placeholder]="'access.users.mobilePlaceholder' | t"
+      />
+    </app-ui-field>
+
+    <app-ui-field
+      [label]="(editingUser() ? 'access.users.passwordOptionalLabel' : 'access.users.passwordLabel') | t"
+      forId="user-password-input"
+      [required]="!editingUser()"
+      [hint]="'access.users.passwordHint' | t"
+      [error]="userFieldError('password')"
+    >
+      <input
+        id="user-password-input"
+        appUiInput
+        type="password"
+        formControlName="password"
+        data-testid="user-password-input"
+      />
+    </app-ui-field>
+
+    <div class="user-roles-group">
+      <p class="user-roles-group__label">{{ 'access.users.rolesLabel' | t }}</p>
+      <p class="access-hint">{{ 'access.users.rolesHint' | t }}</p>
+      <div class="user-roles-list">
+        @for (role of roles(); track role.id) {
+          <app-ui-checkbox
+            [label]="role.name"
+            [checked]="hasUserRole(role.id)"
+            [testId]="'user-role-checkbox-' + role.name"
+            (checkedChange)="toggleUserRole(role.id, $event)"
+          />
+        }
+      </div>
+    </div>
+  </form>
+
+  <div footer>
+    <button type="button" appUiButton variant="ghost" (click)="closeUserDialog()">
+      {{ 'org.cancel' | t }}
+    </button>
+    <button
+      type="submit"
+      form="user-form"
+      appUiButton
+      variant="primary"
+      [disabled]="userSaving()"
+      data-testid="user-save-btn"
+    >
+      {{ (userSaving() ? 'org.saving' : 'org.save') | t }}
+    </button>
+  </div>
+</app-ui-dialog>

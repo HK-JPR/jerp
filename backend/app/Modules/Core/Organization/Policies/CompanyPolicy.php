@@ -11,13 +11,11 @@ final class CompanyPolicy
 {
     public function view(User $user): bool
     {
-        // TODO(P1.04): replace with $user->can('core.company.view') once spatie/laravel-permission is seeded.
-        return $user->is_active;
+        return $user->is_active && $user->can('core.company.view');
     }
 
     public function update(User $user, ?Company $company = null): bool
     {
-        // TODO(P1.04): replace with $user->can('core.company.edit') once spatie/laravel-permission is seeded.
-        return $user->is_active;
+        return $user->is_active && $user->can('core.company.edit');
     }
 }

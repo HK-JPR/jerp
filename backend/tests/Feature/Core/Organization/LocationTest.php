@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Core\Organization\Models\Location;
+use Database\Seeders\AccessSeeder;
 
-it('rejects unauthenticated and inactive access to location endpoints', function (): void {
+beforeEach(function (): void {
+    $this->seed(AccessSeeder::class);
+});
+
+it('rejects unauthenticated, inactive, and unauthorized access to location endpoints', function (): void {
     $location = Location::factory()->create();
 
     $this->getJson('/api/v1/locations')
@@ -18,19 +23,29 @@ it('rejects unauthenticated and inactive access to location endpoints', function
     $this->getJson("/api/v1/locations/{$location->id}")->assertUnauthorized();
 
     $inactive = User::factory()->create(['is_active' => false]);
+    $inactive->assignRole('Owner');
 
     $this->actingAs($inactive)
         ->getJson('/api/v1/locations')
         ->assertForbidden()
         ->assertJsonPath('code', 'FORBIDDEN');
 
-    $this->actingAs($inactive)
+    $sales = User::factory()->create(['is_active' => true]);
+    $sales->assignRole('Sales');
+
+    $this->actingAs($sales)
+        ->getJson('/api/v1/locations')
+        ->assertForbidden()
+        ->assertJsonPath('code', 'FORBIDDEN');
+
+    $this->actingAs($sales)
         ->postJson('/api/v1/locations', ['code' => 'NEW', 'name' => 'New', 'state_code' => '27'])
         ->assertForbidden();
 });
 
 it('lists locations with pagination, search, filters, and allowlisted sorting', function (): void {
     $user = User::factory()->create(['is_active' => true]);
+    $user->assignRole('Owner');
 
     Location::factory()->create([
         'code' => 'MAIN',
@@ -61,7 +76,6 @@ it('lists locations with pagination, search, filters, and allowlisted sorting', 
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.code', 'WH01');
 
-    // per_page > 200 rejected by validation
     $this->actingAs($user)
         ->getJson('/api/v1/locations?per_page=500')
         ->assertUnprocessable()
@@ -70,6 +84,7 @@ it('lists locations with pagination, search, filters, and allowlisted sorting', 
 
 it('creates, updates, deactivates, and reactivates a location with optimistic locking', function (): void {
     $user = User::factory()->create(['is_active' => true]);
+    $user->assignRole('Owner');
 
     $created = $this->actingAs($user)
         ->postJson('/api/v1/locations', [
@@ -88,7 +103,6 @@ it('creates, updates, deactivates, and reactivates a location with optimistic lo
 
     $id = $created->json('data.id');
 
-    // Case-insensitive duplicate code fails with 422
     $this->actingAs($user)
         ->postJson('/api/v1/locations', [
             'code' => 'MAIN-01',
@@ -98,7 +112,6 @@ it('creates, updates, deactivates, and reactivates a location with optimistic lo
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['code']);
 
-    // Update increments version
     $this->actingAs($user)
         ->putJson("/api/v1/locations/{$id}", [
             'code' => 'MAIN-01',
@@ -112,7 +125,6 @@ it('creates, updates, deactivates, and reactivates a location with optimistic lo
         ->assertJsonPath('data.name', 'Flagship Showroom Pune')
         ->assertJsonPath('data.version', 2);
 
-    // Stale version update returns 409
     $this->actingAs($user)
         ->putJson("/api/v1/locations/{$id}", [
             'code' => 'MAIN-01',
@@ -123,7 +135,6 @@ it('creates, updates, deactivates, and reactivates a location with optimistic lo
         ->assertStatus(409)
         ->assertJsonPath('code', 'VERSION_CONFLICT');
 
-    // Deactivate & reactivate via explicit actions
     $this->actingAs($user)
         ->postJson("/api/v1/locations/{$id}/deactivate", ['version' => 2])
         ->assertOk()
@@ -141,7 +152,6 @@ it('creates, updates, deactivates, and reactivates a location with optimistic lo
         ->assertJsonPath('data.is_active', true)
         ->assertJsonPath('data.version', 4);
 
-    // Missing location returns standard 404 JSON
     $this->actingAs($user)
         ->getJson('/api/v1/locations/999999')
         ->assertNotFound()
@@ -150,6 +160,7 @@ it('creates, updates, deactivates, and reactivates a location with optimistic lo
 
 it('rejects mismatched GSTIN state prefix on locations', function (): void {
     $user = User::factory()->create(['is_active' => true]);
+    $user->assignRole('Owner');
 
     $this->actingAs($user)
         ->postJson('/api/v1/locations', [

@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Core\Organization\Models\Company;
-use Illuminate\Support\Facades\Gate;
+use Database\Seeders\AccessSeeder;
+
+beforeEach(function (): void {
+    $this->seed(AccessSeeder::class);
+});
 
 it('rejects unauthenticated access to company endpoints', function (): void {
     $this->getJson('/api/v1/company')
@@ -16,8 +20,9 @@ it('rejects unauthenticated access to company endpoints', function (): void {
         ->assertJsonPath('code', 'UNAUTHENTICATED');
 });
 
-it('forbids inactive users and policy-denied users from company endpoints', function (): void {
+it('forbids inactive users and users without company permissions from company endpoints', function (): void {
     $inactive = User::factory()->create(['is_active' => false]);
+    $inactive->assignRole('Owner');
 
     $this->actingAs($inactive)
         ->getJson('/api/v1/company')
@@ -32,17 +37,26 @@ it('forbids inactive users and policy-denied users from company endpoints', func
         ->assertForbidden()
         ->assertJsonPath('code', 'FORBIDDEN');
 
-    $active = User::factory()->create(['is_active' => true]);
-    Gate::before(static fn (): bool => false);
+    $sales = User::factory()->create(['is_active' => true]);
+    $sales->assignRole('Sales');
 
-    $this->actingAs($active)
+    $this->actingAs($sales)
         ->getJson('/api/v1/company')
+        ->assertForbidden()
+        ->assertJsonPath('code', 'FORBIDDEN');
+
+    $this->actingAs($sales)
+        ->putJson('/api/v1/company', [
+            'legal_name' => 'Blocked Co',
+            'financial_year_start_month' => 4,
+        ])
         ->assertForbidden()
         ->assertJsonPath('code', 'FORBIDDEN');
 });
 
 it('returns null when company profile is not yet configured', function (): void {
     $user = User::factory()->create(['is_active' => true]);
+    $user->assignRole('Owner');
 
     $this->actingAs($user)
         ->getJson('/api/v1/company')
@@ -52,7 +66,9 @@ it('returns null when company profile is not yet configured', function (): void 
 
 it('creates and updates company profile with optimistic locking and audit user fields', function (): void {
     $creator = User::factory()->create(['is_active' => true]);
+    $creator->assignRole('Owner');
     $editor = User::factory()->create(['is_active' => true]);
+    $editor->assignRole('Admin');
 
     $createResponse = $this->actingAs($creator)
         ->putJson('/api/v1/company', [
@@ -113,6 +129,7 @@ it('creates and updates company profile with optimistic locking and audit user f
 
 it('validates GSTIN, PAN, state code, pincode, and financial year month', function (): void {
     $user = User::factory()->create(['is_active' => true]);
+    $user->assignRole('Owner');
 
     $this->actingAs($user)
         ->putJson('/api/v1/company', [

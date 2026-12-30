@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\Core\Access\Http\Controllers\PermissionRegistryController;
+use App\Modules\Core\Access\Http\Controllers\RoleController;
+use App\Modules\Core\Access\Http\Controllers\UserController;
 use App\Modules\Core\Auth\Http\Controllers\AuthController;
 use App\Modules\Core\Auth\Http\Controllers\TwoFactorController;
 use App\Modules\Core\Auth\Http\Middleware\EnforceSessionIdleTimeout;
@@ -52,4 +55,19 @@ Route::middleware(['auth:sanctum', EnforceSessionIdleTimeout::class])->group(fun
     Route::put('/departments/{department}', [DepartmentController::class, 'update'])->name('api.v1.departments.update');
     Route::post('/departments/{department}/activate', [DepartmentController::class, 'activate'])->name('api.v1.departments.activate');
     Route::post('/departments/{department}/deactivate', [DepartmentController::class, 'deactivate'])->name('api.v1.departments.deactivate');
+
+    Route::get('/access/permissions', PermissionRegistryController::class)->name('api.v1.access.permissions');
+
+    Route::get('/roles', [RoleController::class, 'index'])->name('api.v1.roles.index');
+    Route::post('/roles', [RoleController::class, 'store'])->name('api.v1.roles.store');
+    Route::get('/roles/{role}', [RoleController::class, 'show'])->name('api.v1.roles.show');
+    Route::put('/roles/{role}', [RoleController::class, 'update'])->name('api.v1.roles.update');
+    Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('api.v1.roles.destroy');
+
+    Route::get('/users', [UserController::class, 'index'])->name('api.v1.users.index');
+    Route::post('/users', [UserController::class, 'store'])->name('api.v1.users.store');
+    Route::get('/users/{user}', [UserController::class, 'show'])->name('api.v1.users.show');
+    Route::put('/users/{user}', [UserController::class, 'update'])->name('api.v1.users.update');
+    Route::post('/users/{user}/activate', [UserController::class, 'activate'])->name('api.v1.users.activate');
+    Route::post('/users/{user}/deactivate', [UserController::class, 'deactivate'])->name('api.v1.users.deactivate');
 });

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideExperimentalZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { ConfirmService } from '../../shared/ui/confirm/confirm.service';
 import { Company, DepartmentItem, LocationItem } from './data/organization.model';
@@ -94,6 +95,7 @@ describe('OrganizationPage', () => {
       imports: [OrganizationPage],
       providers: [
         provideExperimentalZonelessChangeDetection(),
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],

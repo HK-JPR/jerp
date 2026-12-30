@@ -7,6 +7,9 @@ const MOCK_USER = {
   mobile: '+919820144510',
   is_active: true,
   two_factor_enabled: false,
+  roles: ['Owner'],
+  permissions: ['core.company.view', 'core.company.edit', 'core.location.view', 'core.location.create', 'core.location.edit', 'core.department.view', 'core.department.create', 'core.department.edit'],
+  max_discount_percent: '100.00',
   last_login_at: '2026-12-29T10:00:00Z',
   password_changed_at: '2026-12-29T10:00:00Z',
 };

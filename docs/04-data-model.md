@@ -6,8 +6,8 @@ building, and update this file.
 
 ## Access
 - users(name, email, mobile, password, two_factor_secret, two_factor_recovery_codes,
-  two_factor_confirmed_at, is_active, last_login_at, password_changed_at)
-- roles, permissions, model_has_roles, role_has_permissions (spatie)
+  two_factor_confirmed_at, is_active, last_login_at, password_changed_at, version)
+- roles(+max_discount_percent, is_system, version), permissions, model_has_roles, role_has_permissions (spatie)
 - companies(legal_name, trade_name, address, city, state_code, pincode, gstin, pan, phone, email,
   website, financial_year_start_month, timezone, currency_code, version)
 - locations(code, name, address, city, state_code, pincode, gstin, phone, email, is_active, version)

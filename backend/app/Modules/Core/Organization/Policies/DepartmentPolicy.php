@@ -11,25 +11,21 @@ final class DepartmentPolicy
 {
     public function viewAny(User $user): bool
     {
-        // TODO(P1.04): replace with $user->can('core.department.view') once spatie/laravel-permission is seeded.
-        return $user->is_active;
+        return $user->is_active && $user->can('core.department.view');
     }
 
     public function view(User $user, Department $department): bool
     {
-        // TODO(P1.04): replace with $user->can('core.department.view') once spatie/laravel-permission is seeded.
-        return $user->is_active;
+        return $user->is_active && $user->can('core.department.view');
     }
 
     public function create(User $user): bool
     {
-        // TODO(P1.04): replace with $user->can('core.department.create') once spatie/laravel-permission is seeded.
-        return $user->is_active;
+        return $user->is_active && $user->can('core.department.create');
     }
 
     public function update(User $user, Department $department): bool
     {
-        // TODO(P1.04): replace with $user->can('core.department.edit') once spatie/laravel-permission is seeded.
-        return $user->is_active;
+        return $user->is_active && $user->can('core.department.edit');
     }
 }

@@ -1,4 +1,21 @@
 <section class="org-page">
+  <nav class="settings-subnav" [attr.aria-label]="'settings.nav.label' | t">
+    <a
+      class="settings-subnav__link"
+      routerLink="/settings/organization"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.organization' | t }}
+    </a>
+    <a
+      class="settings-subnav__link"
+      routerLink="/settings/access"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.access' | t }}
+    </a>
+  </nav>
+
   <app-ui-page-header
     [eyebrow]="'org.eyebrow' | t"
     [title]="'org.title' | t"

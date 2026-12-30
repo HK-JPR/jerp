@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ColDef, ValueFormatterParams } from 'ag-grid-community';
 
 import { extractApiError } from '../../core/auth/auth.model';
@@ -38,6 +39,8 @@ type PanelState = 'loading' | 'ready' | 'error' | 'no-permission';
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    RouterLink,
+    RouterLinkActive,
     TranslatePipe,
     UiAlertComponent,
     UiBadgeComponent,
