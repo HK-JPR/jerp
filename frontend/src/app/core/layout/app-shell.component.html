@@ -170,7 +170,20 @@
         </div>
 
         <div class="erp-rates" [attr.aria-label]="'shell.ratesLabel' | t" data-testid="topbar-rates">
-          @if (sessionStore.ratesConfigured()) {
+          @if (showLiveRates()) {
+            @if (liveRatesMissing()) {
+              <app-ui-badge tone="danger" data-testid="topbar-rates-missing">
+                {{ 'shell.ratesMissing' | t }}
+              </app-ui-badge>
+            } @else {
+              @for (chip of liveRateChips(); track chip.code) {
+                <span class="erp-rate-chip tabular-nums" [attr.data-testid]="'live-rate-' + chip.label">
+                  <strong class="erp-rate-chip__code">{{ chip.label }}</strong>
+                  <span>{{ 'shell.currencySymbol' | t }}{{ chip.rate }}{{ 'shell.rateUnit' | t }}</span>
+                </span>
+              }
+            }
+          } @else if (sessionStore.ratesConfigured()) {
             @for (rate of sessionStore.rates; track rate.code) {
               <span class="erp-rate-chip tabular-nums">
                 <strong class="erp-rate-chip__code">{{ rate.labelKey | t }}</strong>

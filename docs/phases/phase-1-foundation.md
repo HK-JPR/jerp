@@ -11,7 +11,7 @@ Read: 04, 05, 06, 07, 08, 12.
 - [x] P1.08 Settings with effective dates, number series
 - [x] P1.09 Document base, workflow definitions, approvals
 - [x] P1.10 Masters: metals, purities, categories, items, stones, charge charts, tax, payment modes
-- [ ] P1.11 Parties (customer, supplier, karigar) and rate board
+- [x] P1.11 Parties (customer, supplier, karigar) and rate board
 - [ ] P1.12 Calculation engine and preview endpoint; all examples in docs/07 pass
 - [ ] P1.13 StockService and movements, with integrity tests
 - [ ] P1.14 Chart of accounts, posting rules, AccountingService

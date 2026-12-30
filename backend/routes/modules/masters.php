@@ -9,6 +9,8 @@ use App\Modules\Masters\Http\Controllers\CategoryController;
 use App\Modules\Masters\Http\Controllers\ChargeChartController;
 use App\Modules\Masters\Http\Controllers\ItemController;
 use App\Modules\Masters\Http\Controllers\MetalController;
+use App\Modules\Masters\Http\Controllers\MetalRateController;
+use App\Modules\Masters\Http\Controllers\PartyController;
 use App\Modules\Masters\Http\Controllers\PaymentModeController;
 use App\Modules\Masters\Http\Controllers\PurityController;
 use App\Modules\Masters\Http\Controllers\StoneController;
@@ -87,4 +89,18 @@ Route::prefix('masters')
         Route::put('/payment-modes/{paymentMode}', [PaymentModeController::class, 'update'])->name('api.v1.masters.payment-modes.update');
         Route::post('/payment-modes/{paymentMode}/activate', [PaymentModeController::class, 'activate'])->name('api.v1.masters.payment-modes.activate');
         Route::post('/payment-modes/{paymentMode}/deactivate', [PaymentModeController::class, 'deactivate'])->name('api.v1.masters.payment-modes.deactivate');
+
+        // Parties (shared company-wide)
+        Route::get('/parties', [PartyController::class, 'index'])->name('api.v1.masters.parties.index');
+        Route::post('/parties', [PartyController::class, 'store'])->name('api.v1.masters.parties.store');
+        Route::get('/parties/{party}', [PartyController::class, 'show'])->name('api.v1.masters.parties.show');
+        Route::put('/parties/{party}', [PartyController::class, 'update'])->name('api.v1.masters.parties.update');
+        Route::post('/parties/{party}/activate', [PartyController::class, 'activate'])->name('api.v1.masters.parties.activate');
+        Route::post('/parties/{party}/deactivate', [PartyController::class, 'deactivate'])->name('api.v1.masters.parties.deactivate');
+        Route::post('/parties/{party}/reveal-pan', [PartyController::class, 'revealPan'])->name('api.v1.masters.parties.reveal-pan');
+
+        // Daily Metal Rates (append-only)
+        Route::get('/rates/today', [MetalRateController::class, 'today'])->name('api.v1.masters.rates.today');
+        Route::get('/rates', [MetalRateController::class, 'index'])->name('api.v1.masters.rates.index');
+        Route::post('/rates', [MetalRateController::class, 'store'])->name('api.v1.masters.rates.store');
     });

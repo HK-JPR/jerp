@@ -1,9 +1,11 @@
 import { A11yModule } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
+import { TodayRateRow } from '../../features/masters/data/parties-rates.model';
+import { PartiesRatesService } from '../../features/masters/data/parties-rates.service';
 import { AuthStore, scopeOptionKey } from '../auth/auth.store';
 import { translate } from '../i18n/en';
 import { TranslatePipe } from '../i18n/translate.pipe';
@@ -15,6 +17,13 @@ import { UiConfirmDialogComponent } from '../../shared/ui/confirm/ui-confirm-dia
 import { UiInputDirective } from '../../shared/ui/field/ui-input.directive';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { UiToastContainerComponent } from '../../shared/ui/toast/ui-toast-container.component';
+
+interface TopbarRateChip {
+  code: string;
+  label: string;
+  rate: string;
+  isToday: boolean;
+}
 
 @Component({
   selector: 'app-shell',
@@ -43,12 +52,23 @@ export class AppShellComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
+  private readonly partiesRatesService = inject(PartiesRatesService);
   readonly authStore = inject(AuthStore);
   readonly sessionStore = inject(PrototypeSessionStore);
 
   readonly isCompactViewport = signal<boolean>(false);
   readonly drawerOpen = signal<boolean>(false);
   readonly quickSearchQuery = signal<string>('');
+  readonly liveRatesLoaded = signal<boolean>(false);
+  readonly liveRateChips = signal<TopbarRateChip[]>([]);
+  readonly liveRatesMissing = signal<boolean>(false);
+
+  readonly showLiveRates = computed<boolean>(
+    () =>
+      this.authStore.isAuthenticated() &&
+      this.authStore.hasPermission('masters.rate.view') &&
+      this.liveRatesLoaded(),
+  );
 
   readonly sidebarVisible = computed<boolean>(() => !this.isCompactViewport() || this.drawerOpen());
 
@@ -62,6 +82,65 @@ export class AppShellComponent {
           this.drawerOpen.set(false);
         }
       });
+
+    effect(() => {
+      const authed = this.authStore.isAuthenticated();
+      const canViewRates = this.authStore.hasPermission('masters.rate.view');
+      const locationId = this.authStore.activeScope()?.location_id ?? null;
+      // Subscribe to revision so publishing a rate refreshes the top bar immediately.
+      this.partiesRatesService.ratesRevision();
+
+      if (!authed || !canViewRates) {
+        this.liveRatesLoaded.set(false);
+        this.liveRateChips.set([]);
+        this.liveRatesMissing.set(false);
+        return;
+      }
+
+      this.partiesRatesService
+        .getTodayRates(locationId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (board) => {
+            this.liveRateChips.set(this.pickTopbarChips(board.rates));
+            this.liveRatesMissing.set(!board.has_any_today_rate);
+            this.liveRatesLoaded.set(true);
+          },
+          error: () => {
+            this.liveRatesLoaded.set(false);
+          },
+        });
+    });
+  }
+
+  private pickTopbarChips(rows: TodayRateRow[]): TopbarRateChip[] {
+    const preferred = ['24K', '22K', '18K', '999 Fine'];
+    const chips: TopbarRateChip[] = [];
+
+    for (const purityName of preferred) {
+      const found = rows.find((r) => r.purity_name === purityName && r.sale_rate !== null);
+      if (found && found.sale_rate) {
+        chips.push({
+          code: `${found.metal_code}-${found.purity_name}`,
+          label: found.purity_name === '999 Fine' ? 'AG' : found.purity_name,
+          rate: found.sale_rate.replace(/\.00$/, ''),
+          isToday: found.is_today,
+        });
+      }
+    }
+
+    if (chips.length === 0) {
+      for (const row of rows.filter((r) => r.sale_rate !== null).slice(0, 3)) {
+        chips.push({
+          code: `${row.metal_code}-${row.purity_name}`,
+          label: row.purity_name,
+          rate: (row.sale_rate ?? '').replace(/\.00$/, ''),
+          isToday: row.is_today,
+        });
+      }
+    }
+
+    return chips;
   }
 
   toggleDrawer(): void {

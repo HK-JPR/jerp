@@ -28,6 +28,7 @@ final class AuditService
         'remember_token',
         'two_factor_secret',
         'two_factor_recovery_codes',
+        'pan',
         'pan_encrypted',
         'recovery_code',
         'token',

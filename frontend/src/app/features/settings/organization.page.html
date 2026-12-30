@@ -22,6 +22,12 @@
     >
       {{ 'settings.nav.masters' | t }}
     </a>
+    <a *appCan="'masters.party.view'" class="settings-subnav__link" routerLink="/settings/parties" routerLinkActive="is-active">
+      {{ 'settings.nav.parties' | t }}
+    </a>
+    <a *appCan="'masters.rate.view'" class="settings-subnav__link" routerLink="/settings/rates" routerLinkActive="is-active">
+      {{ 'settings.nav.rates' | t }}
+    </a>
     <a
       *appCan="'core.setting.view'"
       class="settings-subnav__link"

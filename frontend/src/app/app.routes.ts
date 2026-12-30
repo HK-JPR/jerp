@@ -56,6 +56,18 @@ export const routes: Routes = [
           import('./features/masters/masters.page').then((m) => m.MastersPage),
       },
       {
+        path: 'settings/parties',
+        canActivate: [permissionGuard('masters.party.view')],
+        loadComponent: () =>
+          import('./features/masters/parties.page').then((m) => m.PartiesPage),
+      },
+      {
+        path: 'settings/rates',
+        canActivate: [permissionGuard('masters.rate.view')],
+        loadComponent: () =>
+          import('./features/masters/rate-board.page').then((m) => m.RateBoardPage),
+      },
+      {
         path: 'settings/configuration',
         canActivate: [permissionGuard('core.setting.view')],
         loadComponent: () =>
