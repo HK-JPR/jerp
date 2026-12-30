@@ -15,6 +15,14 @@
       {{ 'settings.nav.access' | t }}
     </a>
     <a
+      *appCan="['masters.metal.view', 'masters.item.view', 'masters.tax.view', 'masters.payment_mode.view']"
+      class="settings-subnav__link"
+      routerLink="/settings/masters"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.masters' | t }}
+    </a>
+    <a
       *appCan="'core.setting.view'"
       class="settings-subnav__link"
       routerLink="/settings/configuration"

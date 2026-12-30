@@ -43,6 +43,19 @@ export const routes: Routes = [
           import('./features/settings/access.page').then((m) => m.AccessPage),
       },
       {
+        path: 'settings/masters',
+        canActivate: [
+          permissionGuard([
+            'masters.metal.view',
+            'masters.item.view',
+            'masters.tax.view',
+            'masters.payment_mode.view',
+          ]),
+        ],
+        loadComponent: () =>
+          import('./features/masters/masters.page').then((m) => m.MastersPage),
+      },
+      {
         path: 'settings/configuration',
         canActivate: [permissionGuard('core.setting.view')],
         loadComponent: () =>
