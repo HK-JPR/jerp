@@ -7,6 +7,7 @@ namespace App\Modules\Core\Access\Services;
 use App\Models\User;
 use App\Modules\Core\Access\Models\Role;
 use App\Modules\Core\Access\Support\PermissionRegistry;
+use App\Modules\Core\Audit\Services\AuditService;
 use App\Support\Exceptions\ApiException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,11 @@ final class RoleService
      * @var list<string>
      */
     private const ALLOWED_SORTS = ['name', 'is_system', 'created_at', 'updated_at'];
+
+    public function __construct(
+        private readonly AuditService $auditService,
+    ) {
+    }
 
     /**
      * @param  array<string, mixed>  $params
@@ -56,11 +62,14 @@ final class RoleService
      */
     public function create(array $data, User $actor): Role
     {
-        return DB::transaction(static function () use ($data, $actor): Role {
+        $audit = $this->auditService;
+
+        return DB::transaction(static function () use ($data, $actor, $audit): Role {
             /** @var list<string> $permissions */
             $permissions = isset($data['permissions']) && is_array($data['permissions'])
                 ? array_values(array_unique(array_map('strval', $data['permissions'])))
                 : [];
+            sort($permissions);
 
             $maxDiscount = self::resolveMaxDiscount($permissions, $data['max_discount_percent'] ?? null);
 
@@ -78,6 +87,18 @@ final class RoleService
             $role->syncPermissions($permissions);
             app(PermissionRegistrar::class)->forgetCachedPermissions();
 
+            $audit->record(
+                action: 'role.created',
+                entity: 'role',
+                entityId: $role->id,
+                new: [
+                    'name' => $role->name,
+                    'max_discount_percent' => $maxDiscount,
+                    'permissions' => $permissions,
+                ],
+                actor: $actor,
+            );
+
             return $role->load('permissions')->loadCount(['permissions', 'users']);
         });
     }
@@ -88,10 +109,11 @@ final class RoleService
     public function update(Role $role, array $data, User $actor): Role
     {
         $expectedVersion = (int) $data['version'];
+        $audit = $this->auditService;
 
-        return DB::transaction(static function () use ($role, $data, $actor, $expectedVersion): Role {
+        return DB::transaction(static function () use ($role, $data, $actor, $expectedVersion, $audit): Role {
             /** @var Role $locked */
-            $locked = Role::query()->whereKey($role->id)->lockForUpdate()->firstOrFail();
+            $locked = Role::query()->whereKey($role->id)->with('permissions')->lockForUpdate()->firstOrFail();
 
             if ($locked->version !== $expectedVersion) {
                 throw ApiException::conflict(
@@ -124,6 +146,19 @@ final class RoleService
 
                 $permissions = PermissionRegistry::allPermissionNames();
             }
+            sort($permissions);
+
+            $oldPermissions = $locked->permissions
+                ->pluck('name')
+                ->map(static fn (mixed $name): string => (string) $name)
+                ->sort()
+                ->values()
+                ->all();
+            $before = [
+                'name' => $locked->name,
+                'max_discount_percent' => $locked->max_discount_percent !== null ? (string) $locked->max_discount_percent : null,
+                'permissions' => $oldPermissions,
+            ];
 
             $maxDiscount = self::resolveMaxDiscount($permissions, $data['max_discount_percent'] ?? null);
 
@@ -136,15 +171,30 @@ final class RoleService
             $locked->syncPermissions($permissions);
             app(PermissionRegistrar::class)->forgetCachedPermissions();
 
+            $audit->record(
+                action: 'role.updated',
+                entity: 'role',
+                entityId: $locked->id,
+                old: $before,
+                new: [
+                    'name' => $locked->name,
+                    'max_discount_percent' => $maxDiscount,
+                    'permissions' => $permissions,
+                ],
+                actor: $actor,
+            );
+
             return $locked->load('permissions')->loadCount(['permissions', 'users']);
         });
     }
 
     public function delete(Role $role, int $expectedVersion): void
     {
-        DB::transaction(static function () use ($role, $expectedVersion): void {
+        $audit = $this->auditService;
+
+        DB::transaction(static function () use ($role, $expectedVersion, $audit): void {
             /** @var Role $locked */
-            $locked = Role::query()->whereKey($role->id)->lockForUpdate()->firstOrFail();
+            $locked = Role::query()->whereKey($role->id)->with('permissions')->lockForUpdate()->firstOrFail();
 
             if ($locked->version !== $expectedVersion) {
                 throw ApiException::conflict(
@@ -168,8 +218,27 @@ final class RoleService
                 );
             }
 
+            $snapshot = [
+                'name' => $locked->name,
+                'max_discount_percent' => $locked->max_discount_percent !== null ? (string) $locked->max_discount_percent : null,
+                'permissions' => $locked->permissions
+                    ->pluck('name')
+                    ->map(static fn (mixed $name): string => (string) $name)
+                    ->sort()
+                    ->values()
+                    ->all(),
+            ];
+            $roleId = $locked->id;
+
             $locked->delete();
             app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+            $audit->record(
+                action: 'role.deleted',
+                entity: 'role',
+                entityId: $roleId,
+                old: $snapshot,
+            );
         });
     }
 

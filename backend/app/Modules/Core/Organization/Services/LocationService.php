@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Core\Organization\Services;
 
 use App\Models\User;
+use App\Modules\Core\Audit\Services\AuditService;
 use App\Modules\Core\Organization\Models\Location;
 use App\Support\Exceptions\ApiException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -17,6 +18,11 @@ final class LocationService
      * @var list<string>
      */
     private const ALLOWED_SORTS = ['code', 'name', 'city', 'state_code', 'is_active', 'created_at', 'updated_at'];
+
+    public function __construct(
+        private readonly AuditService $auditService,
+    ) {
+    }
 
     /**
      * @param  array<string, mixed>  $params
@@ -71,13 +77,28 @@ final class LocationService
      */
     public function create(array $data, User $actor): Location
     {
-        return Location::query()->create([
-            ...self::normalizePayload($data),
-            'is_active' => true,
-            'version' => 1,
-            'created_by' => $actor->id,
-            'updated_by' => $actor->id,
-        ]);
+        $audit = $this->auditService;
+
+        return DB::transaction(static function () use ($data, $actor, $audit): Location {
+            $payload = self::normalizePayload($data);
+            $created = Location::query()->create([
+                ...$payload,
+                'is_active' => true,
+                'version' => 1,
+                'created_by' => $actor->id,
+                'updated_by' => $actor->id,
+            ]);
+
+            $audit->record(
+                action: 'location.created',
+                entity: 'location',
+                entityId: $created->id,
+                new: [...$payload, 'is_active' => true],
+                actor: $actor,
+            );
+
+            return $created;
+        });
     }
 
     /**
@@ -86,8 +107,9 @@ final class LocationService
     public function update(Location $location, array $data, User $actor): Location
     {
         $expectedVersion = (int) $data['version'];
+        $audit = $this->auditService;
 
-        return DB::transaction(static function () use ($location, $data, $actor, $expectedVersion): Location {
+        return DB::transaction(static function () use ($location, $data, $actor, $expectedVersion, $audit): Location {
             $locked = Location::query()->whereKey($location->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->version !== $expectedVersion) {
@@ -97,12 +119,24 @@ final class LocationService
                 );
             }
 
+            $payload = self::normalizePayload($data);
+            $before = $locked->only(array_keys($payload));
+
             $locked->fill([
-                ...self::normalizePayload($data),
+                ...$payload,
                 'version' => $locked->version + 1,
                 'updated_by' => $actor->id,
             ]);
             $locked->save();
+
+            $audit->record(
+                action: 'location.updated',
+                entity: 'location',
+                entityId: $locked->id,
+                old: $before,
+                new: $locked->only(array_keys($payload)),
+                actor: $actor,
+            );
 
             return $locked->refresh();
         });
@@ -110,7 +144,9 @@ final class LocationService
 
     public function setActive(Location $location, bool $isActive, int $expectedVersion, User $actor): Location
     {
-        return DB::transaction(static function () use ($location, $isActive, $expectedVersion, $actor): Location {
+        $audit = $this->auditService;
+
+        return DB::transaction(static function () use ($location, $isActive, $expectedVersion, $actor, $audit): Location {
             $locked = Location::query()->whereKey($location->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->version !== $expectedVersion) {
@@ -124,10 +160,20 @@ final class LocationService
                 return $locked;
             }
 
+            $before = $locked->is_active;
             $locked->is_active = $isActive;
             $locked->version = $locked->version + 1;
             $locked->updated_by = $actor->id;
             $locked->save();
+
+            $audit->record(
+                action: $isActive ? 'location.activated' : 'location.deactivated',
+                entity: 'location',
+                entityId: $locked->id,
+                old: ['is_active' => $before],
+                new: ['is_active' => $isActive],
+                actor: $actor,
+            );
 
             return $locked->refresh();
         });

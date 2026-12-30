@@ -7,6 +7,7 @@ namespace App\Modules\Core\Access\Services;
 use App\Models\User;
 use App\Modules\Core\Access\Http\Middleware\BuildScopeContext;
 use App\Modules\Core\Access\Models\UserScope;
+use App\Modules\Core\Audit\Services\AuditService;
 use App\Modules\Core\Organization\Models\Department;
 use App\Modules\Core\Organization\Models\Location;
 use App\Support\Exceptions\ApiException;
@@ -15,6 +16,10 @@ use Illuminate\Support\Facades\DB;
 
 final class UserScopeService
 {
+    public function __construct(
+        private readonly AuditService $auditService,
+    ) {
+    }
     /**
      * Full scope matrix payload for admin management UI.
      *
@@ -106,8 +111,10 @@ final class UserScopeService
             ];
         }
 
+        $audit = $this->auditService;
+
         /** @var User $updatedTarget */
-        $updatedTarget = DB::transaction(static function () use ($target, $desiredMap, $expectedVersion, $actor): User {
+        $updatedTarget = DB::transaction(static function () use ($target, $desiredMap, $expectedVersion, $actor, $audit): User {
             /** @var User $locked */
             $locked = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
 
@@ -191,6 +198,20 @@ final class UserScopeService
             $locked->version = $locked->version + 1;
             $locked->updated_by = $actor->id;
             $locked->save();
+
+            $oldKeys = array_keys($existingMap);
+            sort($oldKeys);
+            $newKeys = array_keys($desiredMap);
+            sort($newKeys);
+
+            $audit->record(
+                action: 'user.scopes_updated',
+                entity: 'user',
+                entityId: $locked->id,
+                old: ['scopes' => $oldKeys],
+                new: ['scopes' => $newKeys],
+                actor: $actor,
+            );
 
             return $locked;
         });

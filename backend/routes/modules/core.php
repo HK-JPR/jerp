@@ -8,6 +8,7 @@ use App\Modules\Core\Access\Http\Controllers\RoleController;
 use App\Modules\Core\Access\Http\Controllers\UserController;
 use App\Modules\Core\Access\Http\Controllers\UserScopeController;
 use App\Modules\Core\Access\Http\Middleware\BuildScopeContext;
+use App\Modules\Core\Audit\Http\Controllers\AuditLogController;
 use App\Modules\Core\Auth\Http\Controllers\AuthController;
 use App\Modules\Core\Auth\Http\Controllers\TwoFactorController;
 use App\Modules\Core\Auth\Http\Middleware\EnforceSessionIdleTimeout;
@@ -63,6 +64,10 @@ Route::middleware(['auth:sanctum', EnforceSessionIdleTimeout::class, BuildScopeC
 
     Route::get('/access/permissions', PermissionRegistryController::class)->name('api.v1.access.permissions');
     Route::get('/access/cost-fields', CostFieldRegistryController::class)->name('api.v1.access.cost-fields');
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('api.v1.audit-logs.index');
+    Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->name('api.v1.audit-logs.export');
+    Route::get('/audit-logs/{auditLog}', [AuditLogController::class, 'show'])->name('api.v1.audit-logs.show');
 
     Route::get('/roles', [RoleController::class, 'index'])->name('api.v1.roles.index');
     Route::post('/roles', [RoleController::class, 'store'])->name('api.v1.roles.store');

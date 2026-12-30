@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Core\Auth\Services;
 
 use App\Models\User;
+use App\Modules\Core\Audit\Services\AuditService;
 use App\Modules\Core\Auth\Exceptions\AuthFlowException;
 use App\Modules\Core\Auth\Support\TotpService;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ final class AuthService
 
     public function __construct(
         private readonly TotpService $totp,
+        private readonly AuditService $auditService,
     ) {
     }
 
@@ -181,12 +183,25 @@ final class AuthService
 
     public function logout(Request $request): void
     {
+        $user = Auth::guard('web')->user();
+        $actor = $user instanceof User ? $user : null;
+
         Auth::guard('web')->logout();
         Auth::forgetGuards();
 
         if ($request->hasSession()) {
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+        }
+
+        if ($actor !== null) {
+            $this->auditService->record(
+                action: 'auth.logout',
+                entity: 'auth',
+                entityId: $actor->id,
+                actor: $actor,
+                request: $request,
+            );
         }
     }
 
@@ -206,6 +221,14 @@ final class AuthService
         $user->two_factor_recovery_codes = $hashedRecoveryCodes;
         $user->two_factor_confirmed_at = null;
         $user->save();
+
+        $this->auditService->record(
+            action: 'auth.two_factor_enabled',
+            entity: 'auth',
+            entityId: $user->id,
+            new: ['two_factor_confirmed' => false],
+            actor: $user,
+        );
 
         $appName = (string) config('app.name', 'Jewellery ERP');
 
@@ -243,6 +266,14 @@ final class AuthService
         $user->two_factor_confirmed_at = now();
         $user->save();
 
+        $this->auditService->record(
+            action: 'auth.two_factor_confirmed',
+            entity: 'auth',
+            entityId: $user->id,
+            new: ['two_factor_enabled' => true],
+            actor: $user,
+        );
+
         return $user;
     }
 
@@ -252,6 +283,15 @@ final class AuthService
         $user->two_factor_recovery_codes = null;
         $user->two_factor_confirmed_at = null;
         $user->save();
+
+        $this->auditService->record(
+            action: 'auth.two_factor_disabled',
+            entity: 'auth',
+            entityId: $user->id,
+            old: ['two_factor_enabled' => true],
+            new: ['two_factor_enabled' => false],
+            actor: $user,
+        );
 
         return $user;
     }
@@ -267,6 +307,15 @@ final class AuthService
             $this->revokeOtherDatabaseSessions($user, $request->session()->getId());
         }
 
+        $this->auditService->record(
+            action: 'auth.password_changed',
+            entity: 'auth',
+            entityId: $user->id,
+            new: ['password_changed' => true],
+            actor: $user,
+            request: $request,
+        );
+
         return $user;
     }
 
@@ -277,6 +326,15 @@ final class AuthService
         $request->session()->put(self::LAST_ACTIVITY_SESSION_KEY, now()->timestamp);
 
         $user->forceFill(['last_login_at' => now()])->save();
+
+        $this->auditService->record(
+            action: 'auth.login',
+            entity: 'auth',
+            entityId: $user->id,
+            new: ['email' => $user->email],
+            actor: $user,
+            request: $request,
+        );
     }
 
     private function consumeRecoveryCode(User $user, string $candidate): bool

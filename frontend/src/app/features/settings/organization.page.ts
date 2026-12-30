@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ColDef, ValueFormatterParams } from 'ag-grid-community';
 
 import { extractApiError } from '../../core/auth/auth.model';
+import { CanDirective } from '../../core/auth/can.directive';
 import { translate, TranslationKey } from '../../core/i18n/en';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { UiAlertComponent } from '../../shared/ui/alert/ui-alert.component';
@@ -38,6 +39,7 @@ type PanelState = 'loading' | 'ready' | 'error' | 'no-permission';
   selector: 'app-organization-page',
   standalone: true,
   imports: [
+    CanDirective,
     ReactiveFormsModule,
     RouterLink,
     RouterLinkActive,

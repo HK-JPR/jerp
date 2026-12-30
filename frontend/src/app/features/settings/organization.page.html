@@ -14,6 +14,14 @@
     >
       {{ 'settings.nav.access' | t }}
     </a>
+    <a
+      *appCan="'core.audit.view'"
+      class="settings-subnav__link"
+      routerLink="/settings/audit"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.audit' | t }}
+    </a>
   </nav>
 
   <app-ui-page-header
