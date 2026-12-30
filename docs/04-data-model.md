@@ -15,16 +15,20 @@ building, and update this file.
 - user_scopes(user_id, location_id, department_id) unique together
 
 ## Masters
-- metals(name); purities(metal_id, name, percent)
-- categories(parent_id, name, metal_id, hsn_code, tax_code_id, allowed_loss_percent)
-- items(category_id, name, unit, stock_type: tagged|loose|stone, default_making_chart_id)
+- metals(code, name, is_active, version); purities(metal_id, name, percent, is_active, version)
+- categories(parent_id?, parent_key generated COALESCE(parent_id, 0), name, metal_id?, hsn_code?,
+  tax_code_id?, allowed_loss_percent, is_active, version)
+- items(category_id, code?, name, unit: gram|carat|piece, stock_type: tagged|loose|stone,
+  default_making_chart_id?, huid_exempt, is_active, version)
 - designs(code, category_id, image, notes); design_bom(design_id, item_id, weight, pcs)
-- stones(name, type, unit: carat|gram|piece, rate)
-- charge_charts(name, party_id?, rules JSON: making type and value, wastage percent, slabs)
+- stones(name, type, unit: carat|gram|piece, rate, is_active, version)
+- charge_charts(name, party_id?, rules JSON: making type and value, wastage percent, slabs,
+  is_active, version)
 - parties(code, name, mobile, types: customer|supplier|karigar, state_code, gstin, pan_encrypted,
   address, credit_limit_money, credit_limit_fine)
 - metal_rates(metal_id, purity_id, location_id?, sale_rate, buy_rate, effective_at, user_id)
-- tax_codes(code, rate, effective_from); payment_modes(name, ledger_account_id, is_cash)
+- tax_codes(code, name, rate, effective_from, is_active, version)
+- payment_modes(code, name, ledger_account_id?, is_cash, requires_reference, is_active, version)
 
 ## Inventory
 - tags(tag_no unique, item_id, design_id?, purity_id, huid?, gross_wt, stone_wt, net_wt, fine_wt,

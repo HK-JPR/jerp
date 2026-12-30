@@ -1,0 +1,350 @@
+<section class="mst-page">
+  <nav class="settings-subnav" [attr.aria-label]="'settings.nav.label' | t">
+    <a class="settings-subnav__link" routerLink="/settings/organization" routerLinkActive="is-active">
+      {{ 'settings.nav.organization' | t }}
+    </a>
+    <a class="settings-subnav__link" routerLink="/settings/access" routerLinkActive="is-active">
+      {{ 'settings.nav.access' | t }}
+    </a>
+    <a
+      *appCan="['masters.metal.view', 'masters.item.view', 'masters.tax.view', 'masters.payment_mode.view']"
+      class="settings-subnav__link"
+      routerLink="/settings/masters"
+      routerLinkActive="is-active"
+    >
+      {{ 'settings.nav.masters' | t }}
+    </a>
+    <a *appCan="'core.setting.view'" class="settings-subnav__link" routerLink="/settings/configuration" routerLinkActive="is-active">
+      {{ 'settings.nav.configuration' | t }}
+    </a>
+    <a *appCan="'core.setting.view'" class="settings-subnav__link" routerLink="/settings/workflows" routerLinkActive="is-active">
+      {{ 'settings.nav.workflows' | t }}
+    </a>
+    <a *appCan="'core.approval.view'" class="settings-subnav__link" routerLink="/settings/approvals" routerLinkActive="is-active">
+      {{ 'settings.nav.approvals' | t }}
+    </a>
+    <a *appCan="'core.audit.view'" class="settings-subnav__link" routerLink="/settings/audit" routerLinkActive="is-active">
+      {{ 'settings.nav.audit' | t }}
+    </a>
+  </nav>
+
+  <app-ui-page-header
+    [eyebrow]="'masters.eyebrow' | t"
+    [title]="'masters.title' | t"
+    [subtitle]="'masters.subtitle' | t"
+  >
+    <div actions>
+      @if (canCreateCurrent() && visibleTabMetas().length > 0) {
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          data-testid="add-master-btn"
+          (click)="openCreate()"
+        >
+          {{ addButtonLabel() }}
+        </button>
+      }
+    </div>
+  </app-ui-page-header>
+
+  @if (visibleTabMetas().length === 0) {
+    <app-ui-alert tone="danger" [title]="'states.noPermissionTitle' | t">
+      {{ 'masters.noPermissionBody' | t }}
+    </app-ui-alert>
+  } @else {
+    <app-ui-tabs
+      [tabs]="tabItems()"
+      [activeTab]="activeTab()"
+      [ariaLabel]="'masters.tabsAria' | t"
+      (activeTabChange)="onTabChange($event)"
+    />
+
+    <app-ui-card>
+      <form class="mst-filters" [formGroup]="filterForm" (ngSubmit)="loadCurrentTab()">
+        <app-ui-field [label]="'masters.searchLabel' | t" forId="mst-search">
+          <input id="mst-search" appUiInput formControlName="search" [placeholder]="'masters.searchPlaceholder' | t" />
+        </app-ui-field>
+        <app-ui-field [label]="'masters.statusLabel' | t" forId="mst-status">
+          <select id="mst-status" appUiInput formControlName="is_active">
+            <option value="">{{ 'masters.statusAll' | t }}</option>
+            <option value="1">{{ 'masters.statusActive' | t }}</option>
+            <option value="0">{{ 'masters.statusInactive' | t }}</option>
+          </select>
+        </app-ui-field>
+        <div class="mst-actions">
+          <button type="submit" appUiButton variant="secondary">{{ 'masters.applyBtn' | t }}</button>
+          <button type="button" appUiButton variant="ghost" (click)="resetFilters()">{{ 'masters.resetBtn' | t }}</button>
+        </div>
+      </form>
+
+      <app-ui-data-table
+        [rowData]="activeRows()"
+        [columnDefs]="activeColumns()"
+        [state]="tableState()"
+        [emptyTitle]="'masters.emptyTitle' | t"
+        [emptyBody]="'masters.emptyBody' | t"
+        [errorTitle]="'masters.errorTitle' | t"
+        [errorBody]="'masters.errorBody' | t"
+        [noPermissionBody]="'masters.noPermissionBody' | t"
+        (rowSelected)="openEdit($event)"
+        (retry)="loadCurrentTab()"
+      />
+    </app-ui-card>
+  }
+
+  <app-ui-dialog
+    [open]="dialogOpen()"
+    [title]="dialogTitle()"
+    [wide]="activeTab() === 'charge-charts'"
+    (closed)="closeDialog()"
+  >
+    <form class="mst-form" [formGroup]="form" (ngSubmit)="save()">
+      @if (dialogError()) {
+        <app-ui-alert tone="danger" [title]="'masters.saveErrorTitle' | t">
+          {{ dialogError() }}
+          @if (dialogConflict()) {
+            <button type="button" appUiButton variant="ghost" size="sm" (click)="reloadLatest()">
+              {{ 'masters.reloadLatest' | t }}
+            </button>
+          }
+        </app-ui-alert>
+      }
+
+      @switch (activeTab()) {
+        @case ('metals') {
+          <div class="mst-grid">
+            <app-ui-field [label]="'masters.field.code' | t" forId="f-code">
+              <input id="f-code" appUiInput formControlName="code" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.name' | t" forId="f-name">
+              <input id="f-name" appUiInput formControlName="name" />
+            </app-ui-field>
+          </div>
+        }
+        @case ('purities') {
+          <div class="mst-grid">
+            <app-ui-field [label]="'masters.field.metal' | t" forId="f-metal">
+              <select id="f-metal" appUiInput formControlName="metal_id">
+                @for (m of metals(); track m.id) {
+                  <option [value]="m.id">{{ m.name }}</option>
+                }
+              </select>
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.name' | t" forId="f-name">
+              <input id="f-name" appUiInput formControlName="name" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.percent' | t" forId="f-percent">
+              <input id="f-percent" appUiInput formControlName="percent" />
+            </app-ui-field>
+          </div>
+        }
+        @case ('categories') {
+          <div class="mst-grid">
+            <app-ui-field [label]="'masters.field.name' | t" forId="f-name">
+              <input id="f-name" appUiInput formControlName="name" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.parentCategory' | t" forId="f-parent">
+              <select id="f-parent" appUiInput formControlName="parent_id">
+                <option value="">{{ 'masters.field.rootCategory' | t }}</option>
+                @for (c of categories(); track c.id) {
+                  @if (c.id !== editingRow()?.id) {
+                    <option [value]="c.id">{{ c.name }}</option>
+                  }
+                }
+              </select>
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.metal' | t" forId="f-metal">
+              <select id="f-metal" appUiInput formControlName="metal_id">
+                <option value="">{{ 'masters.field.none' | t }}</option>
+                @for (m of metals(); track m.id) {
+                  <option [value]="m.id">{{ m.name }}</option>
+                }
+              </select>
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.hsnCode' | t" forId="f-hsn">
+              <input id="f-hsn" appUiInput formControlName="hsn_code" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.taxCode' | t" forId="f-tax">
+              <select id="f-tax" appUiInput formControlName="tax_code_id">
+                <option value="">{{ 'masters.field.none' | t }}</option>
+                @for (t of taxCodes(); track t.id) {
+                  <option [value]="t.id">{{ t.code }} ({{ t.rate }}%)</option>
+                }
+              </select>
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.allowedLoss' | t" forId="f-loss">
+              <input id="f-loss" appUiInput formControlName="allowed_loss_percent" />
+            </app-ui-field>
+          </div>
+        }
+        @case ('items') {
+          <div class="mst-grid">
+            <app-ui-field [label]="'masters.field.category' | t" forId="f-cat">
+              <select id="f-cat" appUiInput formControlName="category_id">
+                @for (c of categories(); track c.id) {
+                  <option [value]="c.id">{{ c.name }}</option>
+                }
+              </select>
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.code' | t" forId="f-code">
+              <input id="f-code" appUiInput formControlName="code" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.name' | t" forId="f-name">
+              <input id="f-name" appUiInput formControlName="name" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.stockType' | t" forId="f-stock">
+              <select id="f-stock" appUiInput formControlName="stock_type">
+                @for (st of stockTypes; track st) {
+                  <option [value]="st">{{ st }}</option>
+                }
+              </select>
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.unit' | t" forId="f-unit">
+              <select id="f-unit" appUiInput formControlName="unit">
+                @for (u of units; track u) {
+                  <option [value]="u">{{ u }}</option>
+                }
+              </select>
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.defaultChart' | t" forId="f-chart">
+              <select id="f-chart" appUiInput formControlName="default_making_chart_id">
+                <option value="">{{ 'masters.field.none' | t }}</option>
+                @for (ch of chargeCharts(); track ch.id) {
+                  <option [value]="ch.id">{{ ch.name }}</option>
+                }
+              </select>
+            </app-ui-field>
+          </div>
+          <app-ui-checkbox [label]="'masters.field.huidExempt' | t" formControlName="huid_exempt" />
+        }
+        @case ('stones') {
+          <div class="mst-grid">
+            <app-ui-field [label]="'masters.field.name' | t" forId="f-name">
+              <input id="f-name" appUiInput formControlName="name" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.stoneType' | t" forId="f-stype">
+              <select id="f-stype" appUiInput formControlName="stone_type">
+                @for (st of stoneTypes; track st) {
+                  <option [value]="st">{{ st }}</option>
+                }
+              </select>
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.unit' | t" forId="f-unit">
+              <select id="f-unit" appUiInput formControlName="unit">
+                @for (u of units; track u) {
+                  <option [value]="u">{{ u }}</option>
+                }
+              </select>
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.rate' | t" forId="f-rate">
+              <input id="f-rate" appUiInput formControlName="rate" />
+            </app-ui-field>
+          </div>
+        }
+        @case ('charge-charts') {
+          <div class="mst-grid">
+            <app-ui-field [label]="'masters.field.name' | t" forId="f-name">
+              <input id="f-name" appUiInput formControlName="name" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.makingType' | t" forId="f-mtype">
+              <select id="f-mtype" appUiInput formControlName="making_type">
+                @for (mt of makingTypes; track mt) {
+                  <option [value]="mt">{{ mt }}</option>
+                }
+              </select>
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.makingValue' | t" forId="f-mval">
+              <input id="f-mval" appUiInput formControlName="making_value" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.wastagePercent' | t" forId="f-wastage">
+              <input id="f-wastage" appUiInput formControlName="wastage_percent" />
+            </app-ui-field>
+          </div>
+
+          <div class="mst-slabs">
+            <div class="mst-slabs__head">
+              <span class="mst-label">{{ 'masters.slabs.title' | t }}</span>
+              <button type="button" appUiButton variant="secondary" size="sm" (click)="addSlab()">
+                {{ 'masters.slabs.addBtn' | t }}
+              </button>
+            </div>
+            @for (slab of slabs(); track $index; let si = $index) {
+              <div class="mst-slab-row">
+                <input appUiInput [ngModel]="slab.min_wt" [ngModelOptions]="{ standalone: true }" [placeholder]="'masters.slabs.minWt' | t" (ngModelChange)="updateSlab(si, { min_wt: $event })" />
+                <input appUiInput [ngModel]="slab.max_wt" [ngModelOptions]="{ standalone: true }" [placeholder]="'masters.slabs.maxWt' | t" (ngModelChange)="updateSlab(si, { max_wt: $event })" />
+                <select appUiInput [ngModel]="slab.making_type" [ngModelOptions]="{ standalone: true }" (ngModelChange)="updateSlab(si, { making_type: $event })">
+                  @for (mt of makingTypes; track mt) {
+                    <option [value]="mt">{{ mt }}</option>
+                  }
+                </select>
+                <input appUiInput [ngModel]="slab.making_value" [ngModelOptions]="{ standalone: true }" (ngModelChange)="updateSlab(si, { making_value: $event })" />
+                <input appUiInput [ngModel]="slab.wastage_percent" [ngModelOptions]="{ standalone: true }" (ngModelChange)="updateSlab(si, { wastage_percent: $event })" />
+                <button type="button" appUiButton variant="ghost" size="sm" (click)="removeSlab(si)">×</button>
+              </div>
+            }
+          </div>
+        }
+        @case ('tax-codes') {
+          <div class="mst-grid">
+            <app-ui-field [label]="'masters.field.code' | t" forId="f-code">
+              <input id="f-code" appUiInput formControlName="code" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.name' | t" forId="f-name">
+              <input id="f-name" appUiInput formControlName="name" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.taxRate' | t" forId="f-trate">
+              <input id="f-trate" appUiInput formControlName="tax_rate" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.effectiveFrom' | t" forId="f-eff">
+              <input id="f-eff" type="date" appUiInput formControlName="effective_from" />
+            </app-ui-field>
+          </div>
+        }
+        @case ('payment-modes') {
+          <div class="mst-grid">
+            <app-ui-field [label]="'masters.field.code' | t" forId="f-code">
+              <input id="f-code" appUiInput formControlName="code" />
+            </app-ui-field>
+            <app-ui-field [label]="'masters.field.name' | t" forId="f-name">
+              <input id="f-name" appUiInput formControlName="name" />
+            </app-ui-field>
+          </div>
+          <div class="mst-checks">
+            <app-ui-checkbox [label]="'masters.field.isCash' | t" formControlName="is_cash" />
+            <app-ui-checkbox [label]="'masters.field.requiresReference' | t" formControlName="requires_reference" />
+          </div>
+        }
+      }
+    </form>
+
+    <div footer class="mst-footer">
+      @if (editingRow() && canEditCurrent()) {
+        <button
+          type="button"
+          appUiButton
+          [variant]="editingRow()!.is_active ? 'danger' : 'secondary'"
+          [disabled]="saving()"
+          (click)="toggleActive()"
+        >
+          {{ (editingRow()!.is_active ? 'masters.deactivateBtn' : 'masters.activateBtn') | t }}
+        </button>
+      }
+      <div class="mst-actions">
+        <button type="button" appUiButton variant="ghost" (click)="closeDialog()">{{ 'common.cancel' | t }}</button>
+        @if ((editingRow() && canEditCurrent()) || (!editingRow() && canCreateCurrent())) {
+          <button
+            type="button"
+            appUiButton
+            variant="primary"
+            data-testid="save-master-btn"
+            [disabled]="saving()"
+            (click)="save()"
+          >
+            {{ 'masters.saveBtn' | t }}
+          </button>
+        }
+      </div>
+    </div>
+  </app-ui-dialog>
+</section>
