@@ -29,5 +29,8 @@ class DatabaseSeeder extends Seeder
                 'password_changed_at' => now(),
             ],
         );
+
+        $this->call(AccessSeeder::class);
+        $this->call(OrganizationSeeder::class);
     }
 }

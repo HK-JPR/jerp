@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from './core/auth/auth.guard';
+import { permissionGuard } from './core/auth/permission.guard';
 
 export const routes: Routes = [
   {
@@ -17,10 +18,29 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
       },
       {
+        path: 'forbidden',
+        loadComponent: () =>
+          import('./features/auth/forbidden.page').then((m) => m.ForbiddenPage),
+      },
+      {
         path: 'account/security',
         canActivate: [authGuard],
         loadComponent: () =>
           import('./features/account/security.page').then((m) => m.SecurityPage),
+      },
+      {
+        path: 'settings/organization',
+        canActivate: [
+          permissionGuard(['core.company.view', 'core.location.view', 'core.department.view']),
+        ],
+        loadComponent: () =>
+          import('./features/settings/organization.page').then((m) => m.OrganizationPage),
+      },
+      {
+        path: 'settings/access',
+        canActivate: [permissionGuard(['core.user.view', 'core.role.view'])],
+        loadComponent: () =>
+          import('./features/settings/access.page').then((m) => m.AccessPage),
       },
       {
         path: 'stock/tags',

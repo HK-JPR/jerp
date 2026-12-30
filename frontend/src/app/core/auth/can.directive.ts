@@ -1,7 +1,6 @@
 import { Directive, effect, inject, input, TemplateRef, ViewContainerRef } from '@angular/core';
 
-import { AppPermission } from '../prototype/prototype-session.model';
-import { PrototypeSessionStore } from '../prototype/prototype-session.store';
+import { AuthStore } from './auth.store';
 
 @Directive({
   selector: '[appCan]',
@@ -10,15 +9,15 @@ import { PrototypeSessionStore } from '../prototype/prototype-session.store';
 export class CanDirective {
   private readonly templateRef = inject<TemplateRef<unknown>>(TemplateRef);
   private readonly viewContainer = inject(ViewContainerRef);
-  private readonly sessionStore = inject(PrototypeSessionStore);
+  private readonly authStore = inject(AuthStore);
   private hasView = false;
 
-  readonly appCan = input.required<AppPermission | readonly AppPermission[]>();
+  readonly appCan = input.required<string | readonly string[]>();
 
   constructor() {
     effect(() => {
       const required = this.appCan();
-      const allowed = this.sessionStore.hasPermission(required);
+      const allowed = this.authStore.hasPermission(required);
 
       if (allowed && !this.hasView) {
         this.viewContainer.createEmbeddedView(this.templateRef);

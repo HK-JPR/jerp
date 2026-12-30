@@ -226,10 +226,12 @@
           <dt>{{ 'stock.colHuid' | t }}</dt>
           <dd class="tabular-nums">{{ tag.huid }}</dd>
         </div>
-        <div *appCan="'cost.view'">
-          <dt>{{ 'stock.colCost' | t }}</dt>
-          <dd class="tabular-nums" data-testid="stock-detail-cost">{{ tag.costValue }}</dd>
-        </div>
+        @if (sessionStore.canViewCost()) {
+          <div>
+            <dt>{{ 'stock.colCost' | t }}</dt>
+            <dd class="tabular-nums" data-testid="stock-detail-cost">{{ tag.costValue }}</dd>
+          </div>
+        }
       </dl>
     </app-ui-card>
   </div>

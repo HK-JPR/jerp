@@ -4,8 +4,19 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Modules\Core\Access\Models\Role;
+use App\Modules\Core\Access\Policies\RolePolicy;
+use App\Modules\Core\Access\Policies\UserPolicy;
+use App\Modules\Core\Organization\Models\Company;
+use App\Modules\Core\Organization\Models\Department;
+use App\Modules\Core\Organization\Models\Location;
+use App\Modules\Core\Organization\Policies\CompanyPolicy;
+use App\Modules\Core\Organization\Policies\DepartmentPolicy;
+use App\Modules\Core\Organization\Policies\LocationPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -26,6 +37,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(Company::class, CompanyPolicy::class);
+        Gate::policy(Location::class, LocationPolicy::class);
+        Gate::policy(Department::class, DepartmentPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Role::class, RolePolicy::class);
+
         Password::defaults(function (): Password {
             $rule = Password::min((int) config('security.password.min_length', 10));
 

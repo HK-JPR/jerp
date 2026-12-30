@@ -18,6 +18,15 @@ final class AuthUserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $this->resource->loadMissing('roles.permissions');
+
+        $roleNames = $this->roles
+            ->pluck('name')
+            ->map(static fn (mixed $name): string => (string) $name)
+            ->sort()
+            ->values()
+            ->all();
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -25,6 +34,9 @@ final class AuthUserResource extends JsonResource
             'mobile' => $this->mobile,
             'is_active' => $this->is_active,
             'two_factor_enabled' => $this->hasEnabledTwoFactorAuthentication(),
+            'roles' => $roleNames,
+            'permissions' => $this->effectivePermissionNames(),
+            'max_discount_percent' => $this->maxDiscountPercent(),
             'last_login_at' => $this->last_login_at?->utc()->format('Y-m-d\TH:i:s\Z'),
             'password_changed_at' => $this->password_changed_at?->utc()->format('Y-m-d\TH:i:s\Z'),
         ];

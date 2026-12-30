@@ -32,6 +32,25 @@ export class AuthStore {
   readonly twoFactorPending = this._twoFactorPending.asReadonly();
   readonly idleTimeoutMinutes = this._idleTimeoutMinutes.asReadonly();
   readonly sessionExpiredReason = this._sessionExpiredReason.asReadonly();
+  readonly roles = computed<readonly string[]>(() => this._user()?.roles ?? []);
+  readonly permissions = computed<readonly string[]>(() => this._user()?.permissions ?? []);
+  readonly maxDiscountPercent = computed<string | null>(
+    () => this._user()?.max_discount_percent ?? null,
+  );
+
+  hasPermission(required: string | readonly string[]): boolean {
+    const active = this._user();
+    if (!active) {
+      return false;
+    }
+
+    const granted = active.permissions ?? [];
+    if (typeof required === 'string') {
+      return granted.includes(required);
+    }
+
+    return required.some((permission) => granted.includes(permission));
+  }
 
   restoreSession(force = false): Promise<void> {
     if (this.restoreInFlight) {

@@ -7,6 +7,9 @@ export interface AuthUser {
   readonly mobile: string | null;
   readonly is_active: boolean;
   readonly two_factor_enabled: boolean;
+  readonly roles?: readonly string[];
+  readonly permissions?: readonly string[];
+  readonly max_discount_percent?: string | null;
   readonly last_login_at: string | null;
   readonly password_changed_at: string | null;
 }

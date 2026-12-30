@@ -4,7 +4,6 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ColDef, ValueFormatterParams } from 'ag-grid-community';
 
-import { CanDirective } from '../../core/auth/can.directive';
 import { translate, TranslationKey } from '../../core/i18n/en';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { PrototypeSessionStore } from '../../core/prototype/prototype-session.store';
@@ -41,7 +40,6 @@ const STATUS_BADGE_TONES: Record<TagStatus, UiBadgeTone> = {
   selector: 'app-tags-list-page',
   standalone: true,
   imports: [
-    CanDirective,
     ReactiveFormsModule,
     TranslatePipe,
     UiBadgeComponent,

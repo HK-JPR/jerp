@@ -140,7 +140,7 @@ const SHELL_NAV_ITEMS: readonly ShellNavItem[] = [
     requiredPermission: 'accounts.ledger.view',
   },
   { id: 'reports', labelKey: 'nav.reports', route: '/modules/reports', requiredPermission: 'reports.view' },
-  { id: 'settings', labelKey: 'nav.settings', route: '/modules/settings', requiredPermission: 'settings.view' },
+  { id: 'settings', labelKey: 'nav.settings', route: '/settings/organization', requiredPermission: 'settings.view' },
 ];
 
 @Injectable({ providedIn: 'root' })
