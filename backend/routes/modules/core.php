@@ -12,6 +12,7 @@ use App\Modules\Core\Audit\Http\Controllers\AuditLogController;
 use App\Modules\Core\Auth\Http\Controllers\AuthController;
 use App\Modules\Core\Auth\Http\Controllers\TwoFactorController;
 use App\Modules\Core\Auth\Http\Middleware\EnforceSessionIdleTimeout;
+use App\Modules\Core\Calculations\Http\Controllers\CalculationPreviewController;
 use App\Modules\Core\Documents\Http\Controllers\ApprovalController;
 use App\Modules\Core\Documents\Http\Controllers\WorkflowController;
 use App\Modules\Core\Organization\Http\Controllers\CompanyController;
@@ -108,4 +109,6 @@ Route::middleware(['auth:sanctum', EnforceSessionIdleTimeout::class, BuildScopeC
     Route::put('/users/{user}/scopes', [UserScopeController::class, 'update'])->name('api.v1.users.scopes.update');
     Route::post('/users/{user}/activate', [UserController::class, 'activate'])->name('api.v1.users.activate');
     Route::post('/users/{user}/deactivate', [UserController::class, 'deactivate'])->name('api.v1.users.deactivate');
+
+    Route::post('/calculations/preview', CalculationPreviewController::class)->name('api.v1.calculations.preview');
 });
