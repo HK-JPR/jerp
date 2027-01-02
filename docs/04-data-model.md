@@ -32,16 +32,16 @@ building, and update this file.
 - payment_modes(code, name, ledger_account_id?, is_cash, requires_reference, is_active, version)
 
 ## Inventory
-- tags(tag_no unique, item_id, design_id?, purity_id, huid?, gross_wt, stone_wt, net_wt, fine_wt,
-  pcs, size, status, location_id, department_id, holder_party_id?, cost_metal, cost_making,
-  cost_stone, cost_other, image, version)
+- tags(tag_no unique, item_id, design_id?, purity_id, huid?, active_huid generated CASE WHEN active THEN huid END unique,
+  gross_wt, stone_wt, net_wt, fine_wt, pcs, size?, status, reserved_document_id?, location_id, department_id,
+  holder_party_id?, cost_metal, cost_making, cost_stone, cost_other, cost_code?, image?, version)
   status: in_stock|reserved|on_approval|in_transit|with_karigar|sold|returned_to_supplier|melted
-- tag_stones(tag_id, stone_id, pcs, carat, rate, amount, certificate_no)
+- tag_stones(tag_id, stone_id, pcs, carat, rate, amount, certificate_no?)
 - stock_movements(occurred_at, doc_type, doc_id, tag_id?, item_id, purity_id, from_location_id?,
   from_department_id?, from_holder_id?, to_location_id?, to_department_id?, to_holder_id?, pcs,
-  gross_wt, net_wt, fine_wt, reversal_of_id?) insert only
-- stock_balances(item_id, purity_id, location_id, department_id, holder_party_id, pcs, gross_wt,
-  net_wt, fine_wt) cache, rebuildable from movements
+  gross_wt, net_wt, fine_wt, reversal_of_id? unique) insert only
+- stock_balances(item_id, purity_id, location_id, department_id, holder_party_id?, holder_party_key generated COALESCE(holder_party_id, 0),
+  pcs, gross_wt, net_wt, fine_wt) cache, rebuildable from movements
 
 ## Documents
 - documents(doc_type, number?, fin_year?, doc_date, party_id?, location_id, department_id,
