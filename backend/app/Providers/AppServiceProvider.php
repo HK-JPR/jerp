@@ -25,6 +25,7 @@ use App\Modules\Core\Settings\Models\NumberSeries;
 use App\Modules\Core\Settings\Models\Setting;
 use App\Modules\Core\Settings\Policies\NumberSeriesPolicy;
 use App\Modules\Core\Settings\Policies\SettingPolicy;
+use App\Modules\Inventory\Console\Commands\CheckStockIntegrityCommand;
 use App\Modules\Masters\Models\Category;
 use App\Modules\Masters\Models\ChargeChart;
 use App\Modules\Masters\Models\Item;
@@ -88,6 +89,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(PaymentMode::class, PaymentModePolicy::class);
         Gate::policy(Party::class, PartyPolicy::class);
         Gate::policy(MetalRate::class, MetalRatePolicy::class);
+
+        $this->commands([
+            CheckStockIntegrityCommand::class,
+        ]);
 
         Password::defaults(function (): Password {
             $rule = Password::min((int) config('security.password.min_length', 10));
